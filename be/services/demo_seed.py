@@ -55,11 +55,11 @@ DEMO_MANIFEST_KEY = "demo_dataset_v1"
 DEMO_SOURCE_URL = "http://localhost:8000/static/demo/maintenance.html"
 DEMO_NOTE = "[DEMO] Dữ liệu giả lập để trình diễn, không phải hồ sơ hay hướng dẫn hãng."
 DEMO_ACCOUNTS = {
-    "admin": "Quản trị mẫu",
-    "advisor": "Nguyễn An · Cố vấn mẫu",
-    "accountant": "Lê Thu · Kế toán mẫu",
-    "mechanic": "Trần Minh · Kỹ thuật viên mẫu",
-    "customer": "Hoàng Linh · Khách hàng mẫu",
+    "admin": "Quản trị viên",
+    "advisor": "Nguyễn An · Cố vấn",
+    "accountant": "Lê Thu · Kế toán",
+    "mechanic": "Trần Minh · Kỹ thuật viên",
+    "customer": "Hoàng Linh · Khách hàng",
 }
 VEHICLE_SCENARIOS = (
     ("vf8", "VinFast", "VF 8", "DEMO-EV", "DEMO-1AT", 2024, 29500),
@@ -72,18 +72,18 @@ VEHICLE_SCENARIOS = (
     ("vf5", "VinFast", "VF 5", "DEMO-EV", "DEMO-1AT", 2024, 14000),
 )
 PART_SCENARIOS = (
-    ("OIL", "Dầu động cơ mô phỏng", 100, 130000, False),
-    ("OIL-FILTER", "Lọc dầu mô phỏng", 30, 160000, False),
-    ("CABIN-VF8", "Lọc cabin VinFast VF 8 mô phỏng", 16, 320000, False),
-    ("CABIN-VF5", "Lọc cabin VinFast VF 5 mô phỏng", 12, 280000, False),
-    ("BRAKE-PAD", "Bộ má phanh mô phỏng", 18, 950000, False),
-    ("BRAKE-FLUID", "Dầu phanh mô phỏng", 25, 190000, False),
-    ("WIPER", "Bộ gạt mưa mô phỏng", 3, 340000, False),
-    ("AIR-FILTER", "Lọc gió động cơ mô phỏng", 20, 220000, False),
-    ("SPARK-PLUG", "Bugi mô phỏng", 24, 240000, False),
-    ("COOLANT", "Dung dịch làm mát mô phỏng", 30, 160000, False),
-    ("BATTERY-12V", "Ắc quy 12 V mô phỏng", 5, 1750000, False),
-    ("HV-HARNESS", "Dây dẫn cao áp EV mô phỏng", 2, 4200000, True),
+    ("OIL", "Dầu động cơ", 100, 130000, False),
+    ("OIL-FILTER", "Lọc dầu", 30, 160000, False),
+    ("CABIN-VF8", "Lọc cabin VinFast VF 8", 16, 320000, False),
+    ("CABIN-VF5", "Lọc cabin VinFast VF 5", 12, 280000, False),
+    ("BRAKE-PAD", "Bộ má phanh", 18, 950000, False),
+    ("BRAKE-FLUID", "Dầu phanh", 25, 190000, False),
+    ("WIPER", "Bộ gạt mưa", 3, 340000, False),
+    ("AIR-FILTER", "Lọc gió động cơ", 20, 220000, False),
+    ("SPARK-PLUG", "Bugi", 24, 240000, False),
+    ("COOLANT", "Dung dịch làm mát", 30, 160000, False),
+    ("BATTERY-12V", "Ắc quy 12 V", 5, 1750000, False),
+    ("HV-HARNESS", "Dây dẫn cao áp EV", 2, 4200000, True),
 )
 
 
@@ -182,7 +182,7 @@ async def seed_demo(db, on: date | None = None):
         userId=worker.id,
         fullName=worker.fullName,
         phone="0900000105",
-        specialty="Chẩn đoán, bảo dưỡng và an toàn EV · DEMO",
+        specialty="Chẩn đoán, bảo dưỡng và an toàn EV",
         status="active",
     )
     for role in ("admin", "advisor", "accountant", "mechanic"):
@@ -210,7 +210,7 @@ async def seed_demo(db, on: date | None = None):
             StaffCertificate,
             userId=worker.id,
             kind=kind,
-            issuer="Trung tâm đào tạo giả lập · DEMO",
+            issuer="Trung tâm đào tạo",
             certificateNumber=f"DEMO-{kind.upper()}",
             validFrom=on - timedelta(days=365),
             validUntil=on + timedelta(days=offset),
@@ -268,7 +268,7 @@ async def seed_demo(db, on: date | None = None):
         component = "cabin_filter" if engine == "DEMO-EV" else "engine_oil"
         profile = await dataset.add(
             MaintenanceProfile,
-            title=f"[DEMO · GIẢ LẬP] {brand} {model} · Không phải lịch hãng",
+            title=f"Lịch bảo dưỡng {brand} {model}",
             scope={
                 "brand": brand,
                 "model": model,
@@ -324,7 +324,7 @@ async def seed_demo(db, on: date | None = None):
         )
     await dataset.add(
         MaintenanceProfile,
-        title="[DEMO · NHÁP] Lịch bổ sung VinFast VF 5 · chờ kiểm tra",
+        title="Lịch bổ sung VinFast VF 5",
         scope=profiles["vf5"].scope,
         rules=profiles["vf5"].rules,
         sourceUrl=DEMO_SOURCE_URL,
@@ -347,10 +347,10 @@ async def seed_demo(db, on: date | None = None):
             fitments[0]["sourceUrl"] = DEMO_SOURCE_URL
         part = await dataset.add(
             Inventory,
-            name=f"[DEMO] {name}",
+            name=name,
             sku=f"DEMO-{code}",
             barcode=f"DEMO-BAR-{index + 1:03d}",
-            manufacturer="GarageCar Demo · mã giả lập",
+            manufacturer="GarageCar",
             fitments=fitments,
             highVoltage=high_voltage,
             quantity=quantity,
@@ -404,7 +404,7 @@ async def seed_demo(db, on: date | None = None):
             total += value
             rows.append(
                 {
-                    "taskName": task,
+                    "taskName": task.removeprefix("[DEMO] "),
                     "inventoryId": part.id if part else None,
                     "quantity": quantity,
                     "laborPrice": str(labor),
@@ -630,7 +630,7 @@ async def seed_demo(db, on: date | None = None):
         await dataset.add(
             Expense,
             category=("parts", "tools", "utilities", "other")[index],
-            payee="Nhà cung cấp mẫu · DEMO",
+            payee="Nhà cung cấp",
             documentNumber=f"DEMO-EXP-{index + 1:03d}",
             amount=(2300000, 1750000, 850000, 420000)[index],
             note=DEMO_NOTE,

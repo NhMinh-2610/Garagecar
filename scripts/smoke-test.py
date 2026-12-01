@@ -73,6 +73,9 @@ def main():
                     "/api/maintenance/reminders",
                     "/api/finance/receipts",
                     "/api/finance/expenses",
+                    "/api/finance/overview",
+                    "/api/finance/ledger?kind=expenses",
+                    "/api/finance/ledger?kind=receipts",
                     "/api/hr/operations",
                     "/api/service/employees",
                     "/api/messaging/conversations",
@@ -92,6 +95,9 @@ def main():
                     "/api/repairs",
                     "/api/finance/receipts",
                     "/api/finance/expenses",
+                    "/api/finance/overview",
+                    "/api/finance/ledger?kind=expenses",
+                    "/api/finance/ledger?kind=receipts",
                     "/api/service/visits",
                     f"/api/reports/revenue?month={date.today():%Y-%m}",
                 ],
@@ -109,6 +115,7 @@ def main():
                     "/api/messaging/conversations",
                 ],
             }
+            finance_totals = None
             for role, endpoints in paths.items():
                 login = request(
                     "/api/auth/login",
@@ -120,7 +127,29 @@ def main():
                 token = login["data"]["token"]
                 request(f"/static/{role}/index.html")
                 for path in common + endpoints:
-                    request(path, token)
+                    result = request(path, token)
+                    if path == "/api/finance/overview":
+                        totals = {
+                            key: result["data"][key]
+                            for key in (
+                                "month",
+                                "pendingCount",
+                                "outstanding",
+                                "paidCount",
+                                "receivedMonth",
+                                "spentMonth",
+                                "netMonth",
+                                "submittedCount",
+                                "approvedCount",
+                            )
+                        }
+                        if finance_totals is not None and totals != finance_totals:
+                            raise RuntimeError(
+                                "Admin/accountant finance totals changed between reads; verify no concurrent transactions"
+                            )
+                        finance_totals = totals
+                if role not in ("admin", "accountant"):
+                    request("/api/finance/overview", token, expected=403)
                 if role != "admin":
                     request("/api/auth/users", token, expected=403)
                 print(f"OK {role}: portal, APIs and access boundaries")

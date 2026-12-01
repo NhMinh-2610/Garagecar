@@ -20,7 +20,18 @@ try {
         $template = $template -replace '(?m)^JWT_SECRET=.*$', "JWT_SECRET=$secret"
         [IO.File]::WriteAllText((Join-Path $projectRoot 'be/.env'), $template, (New-Object Text.UTF8Encoding $false))
     }
-    docker compose up --build -d --wait --wait-timeout 180
+    # Compose Bake can normalize Vietnamese paths and lose the real build context.
+    # Build from the relative path, using the same image name Compose expects.
+    $composeConfig = docker compose config --format json --no-env-resolution | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or !$composeConfig) { throw 'Cau hinh Docker Compose khong hop le.' }
+    $backendImage = if ($composeConfig.services.backend.image) {
+        $composeConfig.services.backend.image
+    } else {
+        "$($composeConfig.name)-backend"
+    }
+    docker build --file be/Dockerfile --tag $backendImage .
+    if ($LASTEXITCODE -ne 0) { throw 'Build backend that bai. Xem loi Docker o tren.' }
+    docker compose up --no-build -d --wait --wait-timeout 180
     if ($LASTEXITCODE -ne 0) { throw 'Khoi dong that bai. Xem: docker compose logs --tail 100' }
     if (!$NoSeed) {
         docker compose exec -T backend python seed.py --demo

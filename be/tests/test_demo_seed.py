@@ -13,6 +13,7 @@ from models import (
     Inventory,
     InventoryMovement,
     LeaveRequest,
+    MaintenanceProfile,
     MaintenanceReminder,
     Mechanic,
     PaymentReceipt,
@@ -151,7 +152,19 @@ async def test_complete_demo_is_additive_repeatable_and_has_valid_business_links
             assert evidence.note.startswith("[DEMO]")
         reminders = (await db.scalars(select(MaintenanceReminder))).all()
         assert {reminder.status for reminder in reminders} == {"pending", "published"}
-        assert all("DEMO" in reminder.summary["profileTitle"] for reminder in reminders)
+        profiles = {p.id: p.title for p in await db.scalars(select(MaintenanceProfile))}
+        assert all(
+            reminder.summary["profileTitle"] == profiles[reminder.profileId]
+            for reminder in reminders
+        )
+        assert all(
+            "[DEMO]" not in part.name and "mô phỏng" not in part.name for part in stock
+        )
+        assert all(
+            "[DEMO]" not in item.taskName and "[DEMO]" not in (item.partName or "")
+            for ticket in tickets
+            for item in ticket.items
+        )
         assert await db.scalar(
             select(SupportConversation.id).where(
                 SupportConversation.advisorId.is_(None)
