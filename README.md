@@ -76,7 +76,7 @@ Xe và các hồ sơ nghiệp vụ demo được lưu trong PostgreSQL. Thư vi�
 
 **Bắt đầu tại [Hướng dẫn hiểu code](docs/code-guide.md) và [Bộ tài liệu báo cáo](docs/report/README.md)**: yêu cầu, use case, kiến trúc, ERD, tuần tự, trạng thái, bảng API/dữ liệu, kế hoạch và kiểm thử.
 
-Phiên bản hiện tại có **5 vai trò, không AI**. Đã có web/PWA; ứng dụng di động riêng trong phiếu nhiệm vụ còn phải triển khai. Database cũ cần [migration 008](docs/operations.md#chuyển-tài-khoản-nhân-sự-cũ) trước khi chạy code mới.
+Phiên bản hiện tại có **5 vai trò, không AI**. Đã có web/PWA; ứng dụng di động riêng trong phiếu nhiệm vụ còn phải triển khai. Database cũ cần chạy `python -m alembic upgrade head` trước khi chạy code mới (Docker đã tự chạy): [migration 008 cho nhân sự](docs/operations.md#chuyển-tài-khoản-nhân-sự-cũ), migration 009 cho lịch sử quyết định chi. Xem [hướng dẫn thu chi thống nhất](docs/finance-workflow.md).
 
 | Tài liệu                                                     | Dùng khi                                                    |
 | ------------------------------------------------------------ | ----------------------------------------------------------- |

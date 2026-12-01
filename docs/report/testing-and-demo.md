@@ -2,9 +2,15 @@
 
 ## 1. Môi trường và phạm vi kiểm tra
 
-Rà soát mã nguồn ngày 28–29/10/2026 trên Windows, Python `.venv`, PostgreSQL và Node/jsdom. Backend tests tạo schema tạm `garage_test_*`; frontend tests nạp HTML/script thật vào jsdom. Không áp dụng migration vào database nghiệp vụ đang dùng trong đợt dọn code.
+Đợt cập nhật ngày **20/11/2026** kiểm tra trên Windows, Python 3.13 trong `.venv`, PostgreSQL 16 và Node/jsdom. Backend tests tạo schema tạm `garage_test_*` trong container PostgreSQL test riêng, lưu trong RAM, không gắn volume demo; container được dọn sau kiểm tra. Frontend tests nạp HTML/script thật vào jsdom. Migration `009_finance_decisions` bổ sung lịch sử quyết định chi và chỉ mục; đã kiểm tra cả cài mới và nâng cấp trên chứng từ có sẵn.
 
-Kết quả bản hiện tại: **37/37 kiểm thử backend**, **58/58 kiểm thử frontend**, **435 liên kết/tệp JavaScript hợp lệ**, Ruff lint và format đạt, Prettier format đạt. Pytest có cảnh báo `python-jose` dùng `datetime.utcnow()` đã deprecated; các test vẫn đạt. [Báo cáo 10/10](../verification.md) là kết quả lịch sử, gồm các chức năng trước khi bỏ AI và vai trò HR; không dùng số liệu đó cho bản hiện tại.
+Kết quả gần nhất: **49/49 kiểm thử backend**, **68/68 kiểm thử frontend**, **72/72 kiểm tra HTTP** qua Docker. Ruff lint/format, Prettier các tệp sửa, liên kết/tài nguyên/JavaScript và `git diff --check` đạt. Kiểm tra HTTP đối chiếu tổng tiền admin/kế toán và chặn vai trò không có quyền tài chính. Đã kiểm tra trực tiếp bằng trình duyệt: trang thu tiền kế toán, thông báo mở đúng chi đã duyệt, nút cài ứng dụng và logo về Tổng quan.
+
+Đã sao lưu database trước nâng cấp; dấu kiểm tra toàn bộ hàng trong `expenses`, `payment_receipts` và `repair_tickets` trước/sau migration khớp, không thay đổi số tiền hoặc trạng thái chứng từ cũ. Hướng dẫn nghiệp vụ và phân quyền nằm tại [Thu chi thống nhất](../finance-workflow.md).
+
+Trong đợt kiểm tra bảo mật trước đó, Nginx kiểm tra cú pháp đạt; POST đăng ký/đặt lịch bằng body không hợp lệ nhận 422, vượt burst nhận JSON 429, API readiness vẫn 200; không tạo bản ghi nghiệp vụ khi thử giới hạn. [Báo cáo 10/10](../verification.md) là kết quả lịch sử, không dùng số liệu đó cho bản hiện tại.
+
+Phạm vi sửa giữ nguyên HTML/CSS/bố cục và luồng nghiệp vụ: giới hạn quét bảo dưỡng đúng xe, kiểm tra quyền thợ/picker, sửa form workshop khi khóa quyền khác, đồng bộ hàng chi tiết với phân trang, mở nguồn demo theo cùng origin, xác thực bcrypt/Argon2 và cấu hình JWT/Nginx. Idempotency nhập kho/ảnh, snapshot thông tin chứng từ và phân trang server chưa được triển khai trong đợt sửa tối thiểu này. Chưa xác nhận camera/PWA trên thiết bị thật hoặc sức tải production.
 
 ## 2. Ma trận truy vết yêu cầu → kiểm thử
 

@@ -16,7 +16,7 @@ Chạy tại thư mục gốc project:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r be/requirements.txt
+.\.venv\Scripts\python.exe -X utf8 -m pip install -r be/requirements.txt
 if (!(Test-Path be/.env)) { Copy-Item be/.env.example be/.env }
 notepad be/.env
 ```
@@ -30,6 +30,14 @@ PORT=8000
 ```
 
 Thay `USER`, `PASSWORD`, port và tên database theo PostgreSQL thực tế. Mật khẩu là của tài khoản PostgreSQL, không phải mật khẩu mở pgAdmin. Nếu mật khẩu chứa ký tự đặc biệt trong URL, cần URL-encode phần mật khẩu. Đặt chuỗi bí mật riêng cho JWT; không commit file `.env`.
+
+Backend từ chối secret thiếu/rỗng/giá trị mẫu. Tạo secret bằng lệnh dưới rồi lưu vào `JWT_SECRET` trong `be/.env` (không thay secret hợp lệ mỗi lần chạy):
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+`-X utf8` giúp pip không lỗi ghi log khi đường dẫn Windows có dấu tiếng Việt. Nếu dùng PostgreSQL của bộ Docker demo hiện tại để chạy Python trên máy, cổng host là `5435`; không dùng hostname `db` ngoài Docker.
 
 PowerShell dùng `$env:PORT = "8000"` nếu cần biến môi trường tạm. Dòng `PORT=8000` chỉ hợp lệ trong file `.env`, không phải lệnh PowerShell.
 

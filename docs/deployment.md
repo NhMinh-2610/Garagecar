@@ -4,6 +4,26 @@ Phương án demo: **Docker Desktop → PostgreSQL + FastAPI + Nginx**, truy c�
 
 ## 1. Khởi động
 
+**Bộ demo hiện có trên máy này** dùng project `garagecar-demo`, web 3000, API 8002, PostgreSQL 5435. Sau khi mở Docker Desktop và đợi Engine running, tại thư mục gốc chạy:
+
+```powershell
+docker compose -p garagecar-demo start --wait
+```
+
+Mở [đăng nhập](http://localhost:3000/login). Lệnh trên chỉ khởi động lại container đã có; không build, seed hoặc reset dữ liệu. Kiểm tra bằng `docker compose -p garagecar-demo ps`. Nếu đã chạy `down` hoặc cần nhận code mới, dùng:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = "garagecar-demo"
+$env:WEB_PORT = "3000"
+$env:API_PORT = "8002"
+$env:DB_PORT = "5435"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-demo.ps1 -NoSeed
+```
+
+Bỏ `-NoSeed` khi chuẩn bị database demo mới. Seed giữ nguyên bộ đã cài, không đặt lại mật khẩu hoặc trạng thái phiếu. Không dùng project `garagecar` chứa database revision khác để thay cho bộ demo này.
+
+**Cài trên một máy mới:**
+
 Cài [Docker Desktop cho Windows](https://docs.docker.com/desktop/setup/install/windows-install/), bật WSL 2/Linux containers và đợi Docker Engine chạy. Trong PowerShell tại thư mục gốc project:
 
 ```powershell
@@ -12,17 +32,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-demo.ps1
 
 Script tạo `be/.env` với JWT secret ngẫu nhiên **chỉ khi file chưa tồn tại**, build image, chờ các dịch vụ healthy rồi tạo dữ liệu demo. Lần đầu cần Internet để tải image và thư viện. Những lần sau Docker dùng lại các lớp đã build. Seed demo chạy lặp không tạo lại bộ dữ liệu đã đánh dấu.
 
+Script build backend bằng `docker build` với đường dẫn tương đối `.` rồi chạy Compose với `--no-build`. Cách này tránh lỗi `unable to prepare context: path ... not found` khi Compose Bake chuẩn hóa khác mã Unicode của thư mục tiếng Việt, ví dụ `Tài liệu` trên OneDrive.
+
 Nếu đã có `be/.env`, script giữ nguyên file; kiểm tra JWT secret riêng. Hệ thống không cần cấu hình AI. Để chạy mà không seed: thêm `-NoSeed`.
+
+Backend từ chối `JWT_SECRET` thiếu/rỗng/giá trị mẫu. Script tự sinh secret riêng khi tạo `.env` mới; nếu file đã có thì sửa giá trị mẫu bằng secret riêng trước khi chạy, giữ ổn định secret hợp lệ đang dùng.
 
 Mở **[ứng dụng](http://localhost:3000)**. Email demo: `{role}.demo@autopro.com`, role gồm `admin`, `advisor`, `accountant`, `mechanic`, `customer`; mật khẩu `Demo123456!`. Xem [kịch bản dữ liệu mẫu](demo-data.md).
 
 Có thể dùng lệnh Docker trực tiếp sau khi chuẩn bị `.env`:
 
 ```powershell
-docker compose up --build -d --wait --wait-timeout 180
+docker build --file be/Dockerfile --tag garagecar-backend .
+docker compose up --no-build -d --wait --wait-timeout 180
 docker compose exec -T backend python seed.py --demo
 docker compose ps
 ```
+
+Lệnh trực tiếp trên dùng tên project mặc định `garagecar`. Nếu đặt `COMPOSE_PROJECT_NAME` riêng, dùng script để tên image tự khớp cấu hình Compose.
 
 ## 2. Cổng và database
 
@@ -48,6 +75,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-demo.ps1
 ```
 
 Backend trong Docker vẫn dùng `db:5432`; không sửa URL nội bộ theo cổng host.
+
+Nginx ở biên local/demo ghi đè X-Forwarded-For do client gửi. POST đăng ký và đặt lịch được giới hạn 10 request/phút theo IP/đường dẫn, cho phép burst 10 và trả JSON HTTP 429 khi vượt. API trực tiếp vẫn chỉ bind loopback; nếu dùng tunnel/proxy phía trước, cần cấu hình real IP/trusted proxy cho topology đó trước khi dựa vào giới hạn theo IP từng người dùng.
+
+Nếu backend báo `Can't locate revision identified by ...`, database có thể thuộc một phiên bản code khác. Để chạy bộ demo riêng, đặt thêm `$env:COMPOSE_PROJECT_NAME = "garagecar-demo"` cùng các cổng chưa dùng trước khi chạy script. Compose tạo volume riêng theo tên project; database của project cũ được giữ nguyên. Khi cần dùng dữ liệu cũ, chạy đúng phiên bản code tương ứng thay vì sửa thủ công `alembic_version`.
 
 ## 3. Mở trên điện thoại và cài PWA
 
@@ -78,7 +109,7 @@ Nếu Python không có trong PATH, dùng `.\.venv\Scripts\python.exe scripts/sm
 Sau khi sửa code:
 
 ```powershell
-docker compose up --build -d --wait --wait-timeout 180
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-demo.ps1 -NoSeed
 ```
 
 Frontend được mount chỉ đọc từ `fe/`; backend cần rebuild để nhận code Python mới. Compose khởi động lại Nginx sau khi cập nhật backend để nhận đúng địa chỉ container. Khi chỉ đổi cấu hình Nginx, chạy `docker compose restart frontend`. Không dùng `--reload` trong Docker để tránh quét OneDrive liên tục. Nginx nén CSS/JS/JSON; API không cache, các file giao diện được kiểm tra lại để tránh phiên bản cũ. Giữ một worker backend cho demo vì tác vụ nhắc hạn hiện chạy trong từng tiến trình.
