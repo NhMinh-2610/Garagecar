@@ -216,6 +216,11 @@ async def test_receipts_expenses_and_cross_role_controls(api):
         and receipts[0]["reference"] == "TRANSFER-01"
         and receipts[0]["amount"] == 250
     )
+    ledger = (
+        await client.get("/api/finance/ledger?kind=receipts", headers=s["accountant"])
+    ).json()["data"]
+    assert ledger["total"] == 1 and ledger["items"][0]["ticketId"] == t["id"]
+    assert ledger["items"][0]["receivedByName"] and ledger["items"][0]["licensePlate"]
 
 
 @pytest.mark.asyncio

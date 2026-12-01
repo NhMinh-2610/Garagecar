@@ -23,6 +23,7 @@ class PaymentInput(Input):
 
     @model_validator(mode="after")
     def bank_reference(self):
+        self.reference = self.reference.strip()
         if self.method != "cash" and not self.reference.strip():
             raise ValueError("Cần mã giao dịch khi thu/chi qua ngân hàng hoặc thẻ")
         return self
@@ -30,10 +31,28 @@ class PaymentInput(Input):
 
 class ExpenseInput(Input):
     category: Literal["parts", "tools", "rent", "utilities", "other"]
-    payee: Name
+    payee: Name = Field(max_length=200)
     documentNumber: str = Field(min_length=3, max_length=100)
     amount: Money
     note: str = Field(min_length=3, max_length=2000)
+
+    @field_validator("documentNumber")
+    @classmethod
+    def document_number(cls, value):
+        value = " ".join(value.strip().upper().split())
+        if len(value) < 3:
+            raise ValueError(
+                "Số chứng từ cần ít nhất 3 ký tự, không chỉ gồm khoảng trắng"
+            )
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def reason(cls, value):
+        value = value.strip()
+        if len(value) < 3:
+            raise ValueError("Cần ghi rõ căn cứ đề nghị chi, ít nhất 3 ký tự")
+        return value
 
     @field_validator("amount")
     @classmethod
@@ -46,6 +65,15 @@ class ExpenseInput(Input):
 class DecisionInput(Input):
     approved: bool
     note: str = Field(min_length=3, max_length=2000)
+
+
+class ExpenseDecisionInput(Input):
+    note: str = Field(default="", max_length=2000)
+
+    @field_validator("note")
+    @classmethod
+    def trim_note(cls, value):
+        return value.strip()
 
 
 class ShiftInput(Input):

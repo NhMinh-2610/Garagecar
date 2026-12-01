@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     Numeric,
@@ -72,12 +73,18 @@ class Expense(Base):
     )
     approvedBy = Column(Integer, ForeignKey("users.id", ondelete="RESTRICT"))
     approvedAt = Column(DateTime)
+    decidedBy = Column(Integer, ForeignKey("users.id", ondelete="RESTRICT"))
+    decidedAt = Column(DateTime)
+    decisionNote = Column(String(2000))
     paidBy = Column(Integer, ForeignKey("users.id", ondelete="RESTRICT"))
     paidAt = Column(DateTime)
     method = Column(String(20))
     reference = Column(String(100))
     createdAt = Column(DateTime, server_default=func.now())
-    __table_args__ = (CheckConstraint("amount > 0", name="expense_positive"),)
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="expense_positive"),
+        Index("ix_expense_status_created", "status", "createdAt"),
+    )
 
 
 class StaffShift(Base):
