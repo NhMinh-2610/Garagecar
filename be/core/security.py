@@ -5,19 +5,21 @@ Password hashing:  Argon2id via argon2-cffi  (memory-hard, GPU-resistant)
 JWT signing:       HS256 via python-jose
 
 Backward-compat migration:
-  Existing bcrypt hashes (prefix $2b$) are still verified via passlib bcrypt
-  backend and auto-upgraded to Argon2id on the next successful login.
-  Once all users have logged in at least once, passlib can be removed.
+  Existing bcrypt hashes are verified with bcrypt and auto-upgraded to
+  Argon2id on the next successful login.
 """
 
 from __future__ import annotations
 
+import asyncio
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from bcrypt import checkpw
 from jose import jwt
 
 from config.settings import settings
@@ -32,6 +34,7 @@ _ph = PasswordHasher(
 )
 
 _BCRYPT_PREFIX = re.compile(r"^\$2[aby]\$")  # detect legacy bcrypt hashes
+_password_workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix="password")
 
 
 def hash_password(plain: str) -> str:
@@ -48,17 +51,27 @@ def verify_password(plain: str, hashed: str) -> bool:
     if _BCRYPT_PREFIX.match(hashed):
         # Legacy bcrypt path — kept for backward compatibility
         try:
-            from passlib.context import CryptContext
-
-            _bcrypt_ctx = CryptContext(schemes=["bcrypt"], deprecated="auto")
-            return _bcrypt_ctx.verify(plain, hashed)
-        except Exception:
+            # Legacy bcrypt truncated passwords to 72 bytes before hashing.
+            return checkpw(plain.encode("utf-8")[:72], hashed.encode("ascii"))
+        except (ValueError, UnicodeError):
             return False
 
     try:
         return _ph.verify(hashed, plain)
     except (VerifyMismatchError, InvalidHashError):
         return False
+
+
+async def hash_password_async(plain: str) -> str:
+    return await asyncio.get_running_loop().run_in_executor(
+        _password_workers, hash_password, plain
+    )
+
+
+async def verify_password_async(plain: str, hashed: str) -> bool:
+    return await asyncio.get_running_loop().run_in_executor(
+        _password_workers, verify_password, plain, hashed
+    )
 
 
 def needs_rehash(hashed: str) -> bool:

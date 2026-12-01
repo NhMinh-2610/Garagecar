@@ -242,7 +242,7 @@ async def record(
     )
     db.add(entry)
     await db.flush()
-    await scan_reminders(db)
+    await scan_reminders(db, [vehicle_id])
     await db.commit()
     return success_response(serialize_columns(entry), "Đã ghi lịch sử bảo dưỡng", 201)
 

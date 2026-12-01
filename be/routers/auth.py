@@ -7,9 +7,9 @@ from core.rate_limit import check_rate_limit, record_attempt
 from core.response import error_response, success_response
 from core.security import (
     create_access_token,
-    hash_password,
+    hash_password_async,
     needs_rehash,
-    verify_password,
+    verify_password_async,
 )
 from core.time import utcnow
 from database.session import get_db
@@ -42,7 +42,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     user = User(
         username=body.username,
         email=body.email,
-        password=hash_password(body.password),
+        password=await hash_password_async(body.password),
         fullName=body.fullName,
         role=Role.CUSTOMER.value,
     )
@@ -80,7 +80,7 @@ async def register_staff(
     user = User(
         username=body.username,
         email=body.email,
-        password=hash_password(body.password),
+        password=await hash_password_async(body.password),
         fullName=body.fullName,
         role=body.role,
     )
@@ -135,7 +135,7 @@ async def login(
         not user
         or not user.isActive
         or user.role not in ROLE_VALUES
-        or not verify_password(body.password, user.password)
+        or not await verify_password_async(body.password, user.password)
     ):
         # Record failure for both identifiers; always commit so counts are durable
         await record_attempt(db, f"ip:{ip}", success=False)
@@ -146,7 +146,7 @@ async def login(
 
     # Auto-upgrade legacy bcrypt → Argon2id on successful login
     if needs_rehash(user.password):
-        user.password = hash_password(body.password)
+        user.password = await hash_password_async(body.password)
 
     await record_attempt(db, f"email:{email}", success=True)
     user.lastLoginAt = utcnow()

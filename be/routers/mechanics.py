@@ -16,6 +16,7 @@ router = APIRouter(prefix="/api/mechanics", tags=["Mechanics"])
 @router.get("", summary="List active mechanics (admin + mechanic)")
 async def list_mechanics(
     include_inactive: bool = False,
+    eligible_only: bool = False,
     db: AsyncSession = Depends(get_db),
     user: dict = Depends(require_role(Role.ADMIN, Role.MECHANIC, Role.ADVISOR)),
 ):
@@ -26,6 +27,26 @@ async def list_mechanics(
         stmt = stmt.where(Mechanic.status == "active")
     result = await db.execute(stmt)
     mechanics = result.scalars().all()
+    if eligible_only:
+        account_ids = [m.userId for m in mechanics if m.userId]
+        accounts = {
+            u.id: u
+            for u in await db.scalars(select(User).where(User.id.in_(account_ids)))
+        }
+        mechanics = [
+            m
+            for m in mechanics
+            if m.status == "active"
+            and (
+                not m.userId
+                or (
+                    (account := accounts.get(m.userId)) is not None
+                    and account.isActive
+                    and account.role == "mechanic"
+                    and "workshop" not in (account.disabledPermissions or [])
+                )
+            )
+        ]
     return success_response(
         [MechanicResponse.model_validate(m).model_dump() for m in mechanics]
     )

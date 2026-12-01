@@ -29,7 +29,12 @@ async def assigned_mechanic(db: AsyncSession, mechanic_id: int | None):
         from models import User
 
         account = await db.get(User, mechanic.userId)
-        if not account or not account.isActive or account.role != "mechanic":
+        if (
+            not account
+            or not account.isActive
+            or account.role != "mechanic"
+            or "workshop" in (account.disabledPermissions or [])
+        ):
             raise HTTPException(409, "Tài khoản thợ đã bị khóa hoặc không hợp lệ")
     if not mechanic or mechanic.status != "active":
         raise HTTPException(400, "Thợ không tồn tại hoặc đã ngừng hoạt động")
