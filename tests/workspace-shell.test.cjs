@@ -220,11 +220,7 @@ test("dashboard summaries fetch only enabled capabilities and leave unloaded cou
     permissions: ["finance"],
     targets: ["dashboard-section", "finance-section", "financeOps-section", "report-section"],
     responses: {
-      "/repairs": [
-        { status: "completed", totalAmount: 1200000 },
-        { status: "paid", totalAmount: 800000 },
-      ],
-      "/finance/expenses": new Error("Offline"),
+      "/finance/overview": { pendingCount: 1, outstanding: 1200000, submittedCount: 2 },
     },
   });
   try {
@@ -232,13 +228,14 @@ test("dashboard summaries fetch only enabled capabilities and leave unloaded cou
     assert.equal(calls.includes("/service/employees"), false);
     assert.equal(calls.includes("/maintenance/reminders"), false);
     assert.equal(calls.includes("/bookings"), false);
-    assert.equal(calls.filter((path) => path === "/repairs").length, 1);
+    assert.equal(calls.filter((path) => path === "/finance/overview").length, 1);
+    assert.equal(calls.includes("/repairs"), false);
     const counts = [...w.document.querySelectorAll(".workspace-priority-row strong")].map(
       (node) => node.textContent,
     );
     assert.equal(counts[0], "1");
     assert.ok(counts[1].includes("1.200.000"));
-    assert.equal(counts[2], "—");
+    assert.equal(counts[2], "2");
     const summary = [...w.document.querySelectorAll(".workspace-stat-value")].map(
       (node) => node.textContent,
     );
@@ -246,9 +243,6 @@ test("dashboard summaries fetch only enabled capabilities and leave unloaded cou
     assert.equal(
       w.document.querySelector(".workspace-stats").style.getPropertyValue("--summary-columns"),
       "3",
-    );
-    assert.ok(
-      w.document.querySelector(".workspace-update-status").textContent.includes("chưa tải được"),
     );
     const input = w.document.querySelector("#finance-section input");
     input.value = "Draft";

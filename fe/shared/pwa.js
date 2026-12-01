@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const button = document.createElement("button");
   button.className = "btn btn-sm install-pwa";
   button.textContent = "Cài AutoPro";
-  button.hidden = true;
+  button.type = "button";
   const sidebarFooter = document.querySelector("#sidebar .sidebar-footer");
   if (sidebarFooter) sidebarFooter.before(button);
   else (document.querySelector("header") || document.body).append(button);
@@ -44,23 +44,40 @@ document.addEventListener("DOMContentLoaded", () => {
     installEvent = event;
     button.hidden = false;
   });
+  const standalone = () =>
+    window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone;
+  function installationHelp() {
+    if (document.getElementById("pwaInstallHelp")) return;
+    const d = document.createElement("dialog");
+    d.id = "pwaInstallHelp";
+    d.className = "care-dialog";
+    const ios =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    d.innerHTML = `<div class="card-heading"><h3>Cài ứng dụng AutoPro</h3><button type="button" class="btn-icon" data-close aria-label="Đóng">×</button></div><p>${standalone() ? "Bạn đang sử dụng AutoPro trong cửa sổ ứng dụng đã cài." : ios ? "Mở AutoPro bằng Safari → Chia sẻ → Thêm vào Màn hình chính." : "Mở menu trình duyệt Chrome / Edge và chọn Cài đặt ứng dụng hoặc Cài đặt trang này dưới dạng ứng dụng. Trên Android, có thể chọn Thêm vào màn hình chính."}</p><p>Ứng dụng dùng chung cho các vai trò. Đăng nhập tài khoản nào sẽ mở không gian làm việc của tài khoản đó.</p>${window.isSecureContext === false ? '<p class="notice">Cài ứng dụng cần địa chỉ HTTPS hoặc localhost. Địa chỉ HTTP bằng IP trong mạng nội bộ có thể không hỗ trợ cài.</p>' : ""}<p class="field-help">Nếu trình duyệt chưa có tùy chọn cài, ứng dụng có thể đã được cài hoặc trình duyệt chưa hỗ trợ. Bạn vẫn có thể dùng AutoPro tại địa chỉ hiện tại.</p><button type="button" class="btn btn-primary" data-close>Đã hiểu</button>`;
+    document.body.append(d);
+    d.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => d.close()));
+    d.onclose = () => d.remove();
+    d.showModal();
+  }
   button.onclick = async () => {
-    if (!installEvent) return;
-    await installEvent.prompt();
-    const answer = await installEvent.userChoice;
-    if (answer.outcome === "accepted") button.hidden = true;
+    if (!installEvent) return installationHelp();
+    const event = installEvent;
     installEvent = null;
+    button.disabled = true;
+    try {
+      await event.prompt();
+      const answer = await event.userChoice;
+      if (answer.outcome === "accepted") button.textContent = "Đã cài AutoPro";
+    } catch {
+      installationHelp();
+    } finally {
+      button.disabled = false;
+    }
   };
   window.addEventListener("appinstalled", () => {
-    button.hidden = true;
+    installEvent = null;
+    button.textContent = "Đã cài AutoPro";
   });
-  if (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-    !window.matchMedia?.("(display-mode: standalone)").matches
-  ) {
-    button.hidden = false;
-    button.textContent = "Cài trên iPhone";
-    button.onclick = () =>
-      window.Garage?.toast("Mở bằng Safari → Chia sẻ → Thêm vào Màn hình chính.");
-  }
+  if (standalone()) button.textContent = "Ứng dụng AutoPro";
 });

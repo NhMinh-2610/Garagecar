@@ -26,6 +26,7 @@
     <script src="../shared/pwa.js" defer></script>
     <script src="../shared/employees.js" defer></script>
     <link rel="stylesheet" href="../shared/professional.css" />
+    <link rel="stylesheet" href="../shared/finance.css" />
     <script src="../shared/evidence.js" defer></script>
     <script src="../shared/professional.js" defer></script>
     <script src="../shared/part-fitments.js" defer></script>
@@ -721,101 +722,7 @@
               </form>
             </dialog>
           </section>
-          <section id="finance-section">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">AUTOPRO · QUẢN LÝ GARAGE</p>
-                <h1>Tài chính · Thu tiền</h1>
-                <p class="section-description">
-                  Đối chiếu phiếu, ghi nhận tiền đã nhận và tra cứu lịch sử thu.
-                </p>
-              </div>
-            </div>
-            <div class="metrics">
-              <div class="metric">
-                <span>Phiếu chờ thu</span>
-                <strong id="financePending">—</strong>
-                <small>Chỉ gồm phiếu đã sửa xong</small>
-              </div>
-              <div class="metric">
-                <span>Tổng chờ thu</span>
-                <strong id="financeOutstanding">—</strong>
-                <small>Chưa ghi nhận vào doanh thu</small>
-              </div>
-              <div class="metric">
-                <span>Đã thu trong tháng</span>
-                <strong id="financeMonth">—</strong>
-                <small>Theo ngày thanh toán</small>
-              </div>
-              <div class="metric">
-                <span>Phiếu đã thu</span>
-                <strong id="financePaidCount">—</strong>
-                <small>Tổng phiếu đã thanh toán</small>
-              </div>
-            </div>
-            <div class="finance-layout">
-              <div class="card">
-                <h3>Lập phiếu thu</h3>
-                <p class="muted">Kiểm tra khách hàng và số tiền trước khi xác nhận.</p>
-                <div class="form-group">
-                  <label
-                    >Chọn phiếu đã hoàn thành<select id="paymentSelect">
-                      <option value="">Chọn phiếu sửa</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="notice">
-                  <i class="fa-solid fa-circle-info"> </i> Chỉ xác nhận sau khi garage đã nhận đủ
-                  tiền. Phiếu đã thu được khóa chỉnh sửa.
-                </div>
-              </div>
-              <div class="card invoice-box">
-                <div class="invoice-header">
-                  <span class="eyebrow">AUTOPRO / PHIẾU THU</span>
-                  <h3>Chi tiết thanh toán</h3>
-                  <p></p>
-                </div>
-                <div class="invoice-details">
-                  <p class="empty-state">Chọn phiếu để xem chi tiết.</p>
-                </div>
-                <div class="invoice-actions">
-                  <button class="btn btn-success" id="confirmPayment">Xác nhận thu tiền</button>
-                </div>
-              </div>
-            </div>
-            <div class="card">
-              <div class="card-heading">
-                <div>
-                  <h3>Lịch sử thu tiền</h3>
-                  <p class="muted">Có thể xem và in lại phiếu đã thu.</p>
-                </div>
-                <input
-                  id="paymentSearch"
-                  type="search"
-                  placeholder="Tìm mã phiếu, biển số, khách hàng…"
-                  aria-label="Tìm phiếu thu"
-                />
-              </div>
-              <div class="table-responsive">
-                <table data-page-size="8" class="data-table" id="paymentHistory">
-                  <thead>
-                    <tr>
-                      <th>Phiếu</th>
-                      <th>Khách hàng / Xe</th>
-                      <th>Ngày thu</th>
-                      <th>Số tiền</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td colspan="5" class="empty-state">Đang tải dữ liệu…</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
+          <section id="finance-section"></section>
           <section id="report-section">
             <div class="section-heading">
               <div>
@@ -1165,7 +1072,7 @@
     <script src="js/bookings.js"></script>
     <script src="js/repair.js"></script>
     <script src="js/inventory.js"></script>
-    <script src="js/finance.js"></script>
+    <script src="../shared/finance.js"></script>
     <script src="js/report.js"></script>
     <script src="js/hr.js"></script>
   </body>

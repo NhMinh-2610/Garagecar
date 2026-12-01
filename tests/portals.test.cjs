@@ -696,7 +696,8 @@ async function portal(role, overrides = {}, options = {}) {
       method: options.method || "GET",
       body: options.body && JSON.parse(options.body),
     });
-    if (typeof overrides[pathname] === "function") return overrides[pathname](options);
+    if (typeof overrides[pathname] === "function")
+      return overrides[pathname](options, new URL(url).searchParams);
     const data =
       overrides[pathname] ??
       {
@@ -715,6 +716,22 @@ async function portal(role, overrides = {}, options = {}) {
         "/hr/operations": { shifts: [], certificates: [], leave: [] },
         "/finance/expenses": [],
         "/finance/receipts": [],
+        "/finance/overview": {
+          pendingCount: 0,
+          outstanding: 0,
+          readyCount: 0,
+          awaitingQc: 0,
+          paidCount: 0,
+          receivedMonth: 0,
+          spentMonth: 0,
+          netMonth: 0,
+          submittedCount: 0,
+          approvedCount: 0,
+          approvalCount: 0,
+          actionCount: 0,
+          month: "2026-11",
+        },
+        "/finance/ledger": { items: [], total: 0, page: 1, pageSize: 10, hasMore: false },
         "/advisor/followups": [],
         "/workshop/tickets/7/evidence": [],
         "/settings/params": { max_cars_per_day: "30" },
@@ -812,9 +829,7 @@ test("a portal on a custom port loads vehicle data from the same server", async 
   );
   try {
     assert.ok(calls.some((call) => call.path === "/vehicles/my-vehicles"));
-    assert.ok(
-      w.document.getElementById("vehicles-section").textContent.includes(vehicle.licensePlate),
-    );
+    assert.ok(w.document.getElementById("vehicles-section").textContent.includes("30A-123.45"));
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();
@@ -882,6 +897,83 @@ test("repair editor submits IDs and quantities; reception opens the correct sect
     assert.deepEqual(request.body.items, [
       { taskName: "Change oil", inventoryId: 1, quantity: 3, laborPrice: 50 },
     ]);
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("advisor reception formats plates, saves canonical keys and opens intake for the clicked car", async () => {
+  const second = { ...vehicle, id: 2, licensePlate: "29B98765" };
+  const { dom, w, calls, errors } = await portal("advisor", {
+    "/vehicles": [vehicle, second],
+    "/maintenance/catalog": { brands: [], components: [] },
+    "/auth/customer-lookup": [],
+    "/service/resources": {
+      vehicles: [vehicle, second].map((v) => ({ ...v, availableForIntake: true })),
+      mechanics: [],
+      inventory: [],
+      wages: [],
+    },
+  });
+  try {
+    assert.match(w.document.getElementById("staffReception").textContent, /30A-123.45/);
+    w.document.querySelector('[data-staff="service"][data-id="2"]').click();
+    await delay(100);
+    let form = w.document.querySelector("dialog form");
+    assert.match(w.document.querySelector("dialog h3").textContent, /Tiếp nhận dịch vụ/);
+    assert.equal(form.elements.vehicleId.value, "2");
+    assert.equal(w.document.activeElement, form.elements.concern);
+    assert.equal(calls.filter((c) => c.method === "POST").length, 0);
+    w.document.querySelector("dialog [data-close]").click();
+    w.document.querySelector('[data-staff="intake"]').click();
+    form = w.document.querySelector("dialog form");
+    form.elements.customerName.value = "New customer";
+    form.elements.phone.value = "0901234567";
+    form.elements.carBrand.value = "Toyota";
+    form.elements.licensePlate.value = " 30a12345 ";
+    form.elements.licensePlate.dispatchEvent(new w.Event("blur"));
+    assert.equal(form.elements.licensePlate.value, "30A-123.45");
+    form.dispatchEvent(new w.Event("submit", { cancelable: true }));
+    await delay(100);
+    assert.equal(
+      calls.find((c) => c.path === "/vehicles" && c.method === "POST").body.licensePlate,
+      "30A12345",
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("advisor reception continues an existing visit without creating another intake", async () => {
+  const { dom, w, calls, errors } = await portal("advisor", {
+    "/service/visits": [
+      {
+        id: 42,
+        vehicleId: 1,
+        licensePlate: vehicle.licensePlate,
+        concern: "Existing visit",
+        status: "intake",
+        quotes: [],
+      },
+    ],
+    "/service/resources": {
+      vehicles: [{ ...vehicle, availableForIntake: false, activeVisitId: 42 }],
+      mechanics: [],
+      inventory: [],
+      wages: [],
+    },
+  });
+  try {
+    w.document.querySelector('[data-staff="service"][data-id="1"]').click();
+    await delay(100);
+    assert.equal(w.document.querySelector("dialog"), null);
+    assert.equal(
+      w.document.querySelector('[data-visit-id="42"]').contains(w.document.activeElement),
+      true,
+    );
+    assert.equal(calls.filter((c) => c.method !== "GET").length, 0);
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();
@@ -984,8 +1076,9 @@ test("guided intake reuses prices and quote items through approval and ticket cr
     $("quoteJobSelect").dispatchEvent(new w.Event("change"));
     assert.equal($("quoteTask").value, "Change oil");
     assert.equal($("quoteLabor").value, "50");
-    assert.match($("quotePart").options[1].textContent, /Gợi ý/);
-    $("quotePart").value = "1";
+    assert.match($("quotePartOptions").options[0].value, /Oil <safe>/);
+    $("quotePartSearch").value = $("quotePartOptions").options[0].value;
+    $("quotePartSearch").dispatchEvent(new w.Event("input"));
     $("quoteQuantity").value = "2";
     $("quoteAdd").click();
     assert.match($("quoteTotal").textContent, /250/);
@@ -1486,7 +1579,24 @@ test("finance distinguishes pending amounts from received money and reopens old 
     totalAmount: 100,
     paidAt: new Date().toISOString(),
   };
-  const { dom, w, errors } = await portal("admin", { "/repairs": [repair, paid] });
+  const { dom, w, errors } = await portal("admin", {
+    "/repairs": [repair, paid],
+    "/finance/overview": {
+      pendingCount: 1,
+      outstanding: 250,
+      readyCount: 1,
+      awaitingQc: 0,
+      paidCount: 1,
+      receivedMonth: 100,
+      spentMonth: 0,
+      netMonth: 100,
+      submittedCount: 0,
+      approvedCount: 0,
+      approvalCount: 0,
+      actionCount: 1,
+      month: "2026-11",
+    },
+  });
   try {
     assert.equal(w.document.getElementById("financePending").textContent, "1");
     assert.equal(w.document.getElementById("financePaidCount").textContent, "1");
@@ -1583,6 +1693,103 @@ test("maintenance catalogue, exact scopes and history editor use structured data
   }
 });
 
+test("workshop assignment opens without reception, catalog or HR permissions", async () => {
+  const ticket = {
+    id: 7,
+    vehicleId: 1,
+    vehicle,
+    mechanicId: 1,
+    mechanicName: mechanic.fullName,
+    serviceVisitId: 42,
+    status: "draft",
+    totalAmount: 50,
+    items: [
+      {
+        id: 1,
+        taskName: "Inspection",
+        inventoryId: null,
+        quantity: 1,
+        partPrice: 0,
+        laborPrice: 50,
+        totalPrice: 50,
+      },
+    ],
+  };
+  const { dom, w, calls, errors } = await portal("admin", {
+    "/auth/me": {
+      id: 1,
+      role: "admin",
+      fullName: "Workshop manager",
+      disabledPermissions: ["reception", "catalog", "hr"],
+    },
+    "/repairs": [ticket],
+    "/service/resources": {
+      vehicles: [{ ...vehicle, ticketId: 7 }],
+      mechanics: [mechanic],
+      inventory: [part],
+      wages: [],
+    },
+    "/vehicles": () => response(null, 403, "Reception disabled"),
+    "/mechanics": () => response(null, 403, "HR disabled"),
+    "/inventory": () => response(null, 403, "Catalog disabled"),
+    "/settings/wages": () => response(null, 403, "Catalog disabled"),
+  });
+  try {
+    w.document.querySelector('[data-action="edit"][data-id="7"]').click();
+    await delay(100);
+    assert.equal(w.document.getElementById("repairModal").style.display, "block");
+    assert.equal(
+      calls.some((c) =>
+        ["/vehicles", "/mechanics", "/inventory", "/settings/wages"].includes(c.path),
+      ),
+      false,
+    );
+    w.document.getElementById("btnSaveTicket").click();
+    await delay(100);
+    const saved = calls.find((c) => c.path === "/repairs/7" && c.method === "PUT");
+    assert.deepEqual(saved.body, { mechanicId: 1 });
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("legacy demo maintenance source follows the portal port", async () => {
+  const catalog = JSON.parse(
+    fs.readFileSync(path.join(root, "be/data/maintenance_catalog.json"), "utf8"),
+  );
+  const { dom, w, errors } = await portal(
+    "customer",
+    {
+      "/maintenance/catalog": catalog,
+      "/maintenance/vehicles": [vehicle],
+      "/maintenance/reminders": [
+        {
+          id: 1,
+          status: "published",
+          summary: {
+            licensePlate: vehicle.licensePlate,
+            component: "engine_oil",
+            action: "replace",
+            status: "due",
+            sourceUrl: "http://localhost:8000/static/demo/maintenance.html",
+            sourcePage: "DEMO",
+            note: "Simulation",
+          },
+        },
+      ],
+    },
+    { origin: "http://localhost:3000" },
+  );
+  try {
+    const source = w.document.querySelector(".care-source a");
+    assert.equal(source.href, "http://localhost:3000/static/demo/maintenance.html");
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
 test("customer approves the displayed quotation revision and cannot edit scopes", async () => {
   const catalog = JSON.parse(
     fs.readFileSync(path.join(root, "be/data/maintenance_catalog.json"), "utf8"),
@@ -1664,7 +1871,9 @@ test("staff portals load only their job functions and accountant waits for QC", 
       assert.ok(visible.includes(role === "advisor" ? "workshop" : "finance"));
       assert.ok(!calls.some((c) => c.path === "/auth/users"));
       if (role === "accountant") {
-        assert.equal(w.document.querySelector('[data-staff="pay"]').disabled, true);
+        w.document.getElementById("paymentSelect").value = "1";
+        w.document.getElementById("paymentSelect").dispatchEvent(new w.Event("change"));
+        assert.equal(w.document.getElementById("confirmPayment").disabled, true);
         assert.ok(!calls.some((c) => c.path === "/maintenance/profiles"));
       }
     } finally {
@@ -1769,5 +1978,176 @@ test("independent staff pages contain only their job menus and operations", asyn
     } finally {
       dom.window.close();
     }
+  }
+});
+
+test("all roles keep an install entry and the AutoPro logo returns to their overview", async () => {
+  for (const role of ["admin", "advisor", "accountant", "mechanic", "customer"]) {
+    const { dom, w, errors } = await portal(role);
+    try {
+      const install = w.document.querySelector(".install-pwa");
+      assert.ok(
+        install && !install.hidden,
+        `${role} needs an install entry before any browser event`,
+      );
+      install.click();
+      assert.ok(w.document.getElementById("pwaInstallHelp").open);
+      assert.match(
+        w.document.getElementById("pwaInstallHelp").textContent,
+        /dùng chung cho các vai trò/,
+      );
+      w.document.querySelector("#pwaInstallHelp [data-close]").click();
+      assert.equal(w.document.getElementById("pwaInstallHelp"), null);
+      const nav = [...w.document.querySelectorAll(".nav-item:not([hidden])")].find(
+        (b) => b.dataset.target !== "dashboard-section",
+      );
+      nav.click();
+      w.document.querySelector("#sidebar a.brand").click();
+      assert.ok(
+        w.document.getElementById("dashboard-section").classList.contains("active-section"),
+      );
+      assert.equal(w.localStorage.getItem(`garage:${role}:section`), "dashboard-section");
+      let prompts = 0;
+      const event = new w.Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = async () => {
+        prompts++;
+      };
+      event.userChoice = Promise.resolve({ outcome: "dismissed" });
+      w.dispatchEvent(event);
+      install.click();
+      await delay(20);
+      assert.equal(prompts, 1);
+      assert.equal(install.hidden, false, "dismissal must not lose the install/help entry");
+      w.dispatchEvent(new w.Event("appinstalled"));
+      assert.equal(install.hidden, false);
+      assert.match(install.textContent, /Đã cài/);
+      assert.deepEqual(errors, []);
+    } finally {
+      dom.window.close();
+    }
+  }
+});
+
+test("admin and accountant share finance totals, notification routes and the same collection controls", async () => {
+  const totals = {
+    month: "2026-11",
+    pendingCount: 2,
+    readyCount: 1,
+    awaitingQc: 1,
+    outstanding: 1250,
+    paidCount: 20,
+    receivedMonth: 9000,
+    spentMonth: 3000,
+    netMonth: 6000,
+    submittedCount: 3,
+    approvedCount: 2,
+    actionCount: 6,
+    approvalCount: 3,
+  };
+  const snapshots = [];
+  for (const role of ["admin", "accountant"]) {
+    const { dom, w, errors } = await portal(role, {
+      "/finance/overview": { ...totals, actionCount: role === "admin" ? 6 : 3 },
+    });
+    try {
+      snapshots.push(
+        [
+          "financePending",
+          "financeOutstanding",
+          "financeMonth",
+          "financePaidCount",
+          "financeSpent",
+          "financeNet",
+        ].map((id) => w.document.getElementById(id).textContent),
+      );
+      assert.equal(w.document.querySelectorAll("#paymentSelect").length, 1);
+      assert.equal(
+        w.document.getElementById("financeActionCount").textContent,
+        role === "admin" ? "6" : "3",
+      );
+      w.document.querySelector('[data-finance-go="submitted"]').click();
+      await delay(30);
+      assert.equal(w.document.getElementById("expenseStatus").value, "submitted");
+      assert.ok(
+        w.document.getElementById("financeOps-section").classList.contains("active-section"),
+      );
+      assert.deepEqual(errors, []);
+    } finally {
+      dom.window.close();
+    }
+  }
+  assert.deepEqual(snapshots[0], snapshots[1]);
+});
+
+test("expense decisions enforce role controls, retain failed drafts and refresh cross-role state", async () => {
+  let state = "submitted",
+    fail = true,
+    written;
+  const base = {
+    id: 12,
+    documentNumber: "INV-12",
+    payee: "Supplier <safe>",
+    amount: 1000,
+    category: "parts",
+    note: "Verified invoice",
+    createdBy: 2,
+    createdByName: "Accountant",
+    createdAt: "2026-11-20T00:00:00Z",
+  };
+  const { dom, w, errors } = await portal("admin", {
+    "/finance/ledger": (_options, query) =>
+      response({
+        items: [{ ...base, status: state }],
+        total: 1,
+        page: Number(query.get("page")),
+        pageSize: 10,
+        hasMore: false,
+      }),
+    "/finance/expenses/12/reject": (options) => {
+      if (fail) {
+        fail = false;
+        return response(null, 503, "Try again later");
+      }
+      written = JSON.parse(options.body);
+      state = "rejected";
+      return response({ ...base, status: state, decisionNote: written.note });
+    },
+  });
+  try {
+    w.document.querySelector('[data-finance-action="reject"]').click();
+    const form = w.document.querySelector("dialog.finance-dialog form");
+    assert.match(form.textContent, /Supplier <safe>/);
+    assert.equal(form.querySelector("safe"), null);
+    form.elements.note.value = "Missing invoice";
+    form.dispatchEvent(new w.Event("submit", { cancelable: true }));
+    await delay(50);
+    assert.equal(w.document.querySelector("dialog.finance-dialog form"), form);
+    assert.equal(form.elements.note.value, "Missing invoice");
+    assert.match(form.querySelector(".care-error").textContent, /Try again later/);
+    form.dispatchEvent(new w.Event("submit", { cancelable: true }));
+    await delay(70);
+    assert.equal(w.document.querySelector("dialog.finance-dialog"), null);
+    assert.deepEqual(written, { note: "Missing invoice" });
+    assert.match(w.document.getElementById("financeLedgerBody").textContent, /Bị từ chối/);
+    assert.equal(w.document.querySelector('[data-finance-action="pay"]'), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+  const { dom: other, w: accountant } = await portal("accountant", {
+    "/finance/ledger": {
+      items: [{ ...base, status: "submitted", createdBy: 1 }],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+      hasMore: false,
+    },
+  });
+  try {
+    assert.equal(accountant.document.querySelector('[data-finance-action="approve"]'), null);
+    assert.equal(accountant.document.querySelector('[data-finance-action="reject"]'), null);
+    assert.ok(accountant.document.querySelector('[data-finance-action="cancel"]'));
+  } finally {
+    other.window.close();
   }
 });

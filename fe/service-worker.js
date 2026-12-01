@@ -1,7 +1,9 @@
 /* Tăng CACHE khi đổi danh sách tệp. Chỉ cache tài nguyên tĩnh, luôn bỏ qua API và token. */
-const CACHE = "autopro-public-shell-v15";
+const CACHE = "autopro-public-shell-v16";
 const FILES = [
   "/static/shared/forms.js",
+  "/static/shared/finance.js",
+  "/static/shared/finance.css",
   "/static/shared/icons.svg",
   "/static/shared/garage-illustration.svg",
   "/static/shared/public.css",

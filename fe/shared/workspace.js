@@ -182,8 +182,11 @@
     let current = "",
       pendingSync = false,
       mobileOpen = false,
-      restoreTarget = localStorage.getItem(key),
+      restoreTarget =
+        location.hash === "#dashboard-section" ? "dashboard-section" : localStorage.getItem(key),
       collapsedGroup = "";
+    if (location.hash === "#dashboard-section")
+      history.replaceState(null, "", location.pathname + location.search);
     const buttons = () => [...nav.querySelectorAll(".nav-item[data-target]")];
     const allowed = (node) =>
       !!node && !node.hidden && !node.disabled && !!document.getElementById(node.dataset.target);
@@ -405,6 +408,16 @@
       return true;
     }
     Garage.navigate = navigate;
+    const brand = sidebar.querySelector("a.brand");
+    if (brand) {
+      brand.href = (Garage.portalPath?.(role) || "/" + role) + "#dashboard-section";
+      brand.addEventListener("click", (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+          return;
+        event.preventDefault();
+        navigate("dashboard-section", { focus: true });
+      });
+    }
     function syncNavigation() {
       pendingSync = false;
       if (!window.document) return;
@@ -719,28 +732,25 @@
         if (can("finance")) {
           add(
             "finance",
-            "/repairs",
+            "/finance/overview",
             "finance-section",
             "Phiếu hoàn thành chờ thu",
-            (data) => data.filter((row) => row.status === "completed").length,
+            (data) => data.pendingCount,
           );
           add(
             "finance",
-            "/repairs",
+            "/finance/overview",
             "finance-section",
             "Tổng giá trị phiếu chờ thu",
-            (data) =>
-              data
-                .filter((row) => row.status === "completed")
-                .reduce((sum, row) => sum + Number(row.totalAmount || 0), 0),
+            (data) => data.outstanding,
             "money",
           );
           add(
             "finance",
-            "/finance/expenses",
+            "/finance/overview",
             "financeOps-section",
             "Đề nghị chi chờ duyệt",
-            (data) => data.filter((row) => row.status === "submitted").length,
+            (data) => data.submittedCount,
           );
         }
         add(

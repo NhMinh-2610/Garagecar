@@ -47,9 +47,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let vehicles = [],
     bookings = [],
     customers = [],
-    catalog = { brands: [] },
-    tickets = [],
-    visits = [];
+    catalog = { brands: [] };
   function dialog(title, body, save) {
     const d = document.createElement("dialog");
     d.className = "care-dialog";
@@ -67,7 +65,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const h = document.getElementById("staffReception");
     const selectedTab =
       h.querySelector(".tab-btn.active")?.dataset.tab || "staff-reception-vehicles";
-    h.innerHTML = `<div class="section-heading"><div><p class="eyebrow">CỐ VẤN / TIẾP NHẬN</p><h1>Tiếp nhận & Lịch hẹn</h1><p class="section-description">Liên kết đúng tài khoản khách, kiểm tra đầu vào và điều phối vào xưởng.</p></div><button class="btn btn-primary" data-staff="intake">＋ Tiếp nhận xe</button></div><div class="card"><h3>Xe trong garage</h3><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Biển số / Xe</th><th>Khách / Điện thoại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${vehicles.map((v) => `<tr><td>${esc(v.licensePlate)}<small>${esc(v.carBrand)} ${esc(v.carModel)}</small></td><td>${esc(v.customerName)}<small>${esc(v.phone)}</small></td><td>${esc(v.status)}</td><td><button class="btn btn-sm" data-staff="edit" data-id="${v.id}">Thông tin / Liên kết</button><button class="btn btn-primary btn-sm" data-staff="service" data-id="${v.id}">Kiểm tra & Báo giá</button>${v.status === "completed" ? `<button class="btn btn-sm" data-staff="deliver" data-id="${v.id}">Giao xe</button>` : v.status === "delivered" ? `<button class="btn btn-sm" data-staff="return" data-id="${v.id}">Tiếp nhận lại</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="4">Chưa có xe.</td></tr>'}</tbody></table></div></div><div class="card"><h3>Yêu cầu đặt lịch</h3><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Khách / Điện thoại</th><th>Ngày / Dịch vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${bookings.map((b) => `<tr><td>${esc(b.customerName)}<small>${esc(b.phone)}</small></td><td>${esc(b.preferredDate)}<small>${esc(b.service)} · ${esc(b.note)}</small></td><td>${esc(b.status)}</td><td>${b.status === "pending" ? `<button class="btn btn-sm" data-staff="booking" data-id="${b.id}" data-status="confirmed">Xác nhận</button><button class="btn btn-sm" data-staff="booking" data-id="${b.id}" data-status="cancelled">Hủy</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="4">Chưa có lịch hẹn.</td></tr>'}</tbody></table></div></div>`;
+    h.innerHTML = `<div class="section-heading"><div><p class="eyebrow">CỐ VẤN / TIẾP NHẬN</p><h1>Tiếp nhận & Lịch hẹn</h1><p class="section-description">Liên kết đúng tài khoản khách, kiểm tra đầu vào và điều phối vào xưởng.</p></div><button class="btn btn-primary" data-staff="intake">＋ Tiếp nhận xe</button></div><div class="card"><h3>Xe trong garage</h3><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Biển số / Xe</th><th>Khách / Điện thoại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${vehicles.map((v) => `<tr><td>${esc(Garage.formatLicensePlate(v.licensePlate))}<small>${esc(v.carBrand)} ${esc(v.carModel)}</small></td><td>${esc(v.customerName)}<small>${esc(v.phone)}</small></td><td>${esc(v.status)}</td><td><button class="btn btn-sm" data-staff="edit" data-id="${v.id}">Thông tin / Liên kết</button><button class="btn btn-primary btn-sm" data-staff="service" data-id="${v.id}">Kiểm tra & Báo giá</button>${v.status === "completed" ? `<button class="btn btn-sm" data-staff="deliver" data-id="${v.id}">Giao xe</button>` : v.status === "delivered" ? `<button class="btn btn-sm" data-staff="return" data-id="${v.id}">Tiếp nhận lại</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="4">Chưa có xe.</td></tr>'}</tbody></table></div></div><div class="card"><h3>Yêu cầu đặt lịch</h3><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Khách / Điện thoại</th><th>Ngày / Dịch vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${bookings.map((b) => `<tr><td>${esc(b.customerName)}<small>${esc(b.phone)}</small></td><td>${esc(b.preferredDate)}<small>${esc(b.service)} · ${esc(b.note)}</small></td><td>${esc(b.status)}</td><td>${b.status === "pending" ? `<button class="btn btn-sm" data-staff="booking" data-id="${b.id}" data-status="confirmed">Xác nhận</button><button class="btn btn-sm" data-staff="booking" data-id="${b.id}" data-status="cancelled">Hủy</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="4">Chưa có lịch hẹn.</td></tr>'}</tbody></table></div></div>`;
     const panels = [...h.querySelectorAll(":scope > .card")];
     const tabs = document.createElement("div");
     tabs.className = "tabs";
@@ -89,17 +87,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   function vehicleForm(v = null) {
     const d = dialog(
-      v ? "Thông tin xe · " + v.licensePlate : "Tiếp nhận xe",
+      v ? "Thông tin xe · " + Garage.formatLicensePlate(v.licensePlate) : "Tiếp nhận xe",
       `<label class="form-group">Tài khoản khách<select name="customerId"><option value="">Khách vãng lai / chưa liên kết</option>${customers.map((c) => `<option value="${c.id}" ${v?.customerId === c.id ? "selected" : ""}>${esc(c.fullName)} · ${esc(c.email)}</option>`).join("")}</select></label><div class="form-grid">${field("Tên khách", "customerName", v?.customerName, "text", "required")}${field("Điện thoại", "phone", v?.phone, "tel", "required")}${field("Biển số", "licensePlate", v?.licensePlate, "text", "required")}${field("Hãng xe", "carBrand", v?.carBrand, "text", 'required list="staffBrands"')}${field("Dòng xe / tên khác", "carModel", v?.carModel, "text", 'list="staffModels"')}${field("Địa chỉ", "address", v?.address)}</div><datalist id="staffBrands">${catalog.brands.map((b) => `<option value="${esc(b.brand)}">`).join("")}</datalist><datalist id="staffModels"></datalist><p class="field-help">Chọn hãng để nhận gợi ý dòng xe; có thể điền dòng khác. Chỉ liên kết sau khi xác nhận đúng chủ xe.</p>`,
       (f) => {
         const body = Object.fromEntries(new FormData(f));
         body.customerId = Number(body.customerId) || null;
+        body.licensePlate = Garage.normalizeLicensePlate(body.licensePlate);
         return Garage.request("/vehicles" + (v ? "/" + v.id : ""), {
           method: v ? "PUT" : "POST",
           body,
         });
       },
     );
+    Garage.bindLicensePlateInput(d.querySelector('[name="licensePlate"]'));
+    const plateHint = document.createElement("p");
+    plateHint.className = "field-help";
+    plateHint.textContent =
+      "Biển số hiển thị theo mẫu 30A-123.45; tự viết hoa và chuẩn hóa khi lưu.";
+    d.querySelector('[name="licensePlate"]').closest("label").append(plateHint);
     d.querySelector("[name=carBrand]").oninput = (e) => {
       const brand = catalog.brands.find(
         (b) => b.brand.toLowerCase() === e.target.value.toLowerCase(),
@@ -112,20 +117,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       const c = customers.find((c) => c.id === Number(e.target.value));
       if (c) d.querySelector("[name=customerName]").value = c.fullName;
     };
-  }
-  function finance() {
-    const h = document.getElementById("staffFinance"),
-      pending = tickets.filter((t) => t.status === "completed"),
-      paid = tickets.filter((t) => t.status === "paid");
-    h.innerHTML = `<div class="section-heading"><div><p class="eyebrow">KẾ TOÁN / THU TIỀN</p><h1>Thu tiền & Lịch sử thanh toán</h1><p class="section-description">Phiếu qua luồng báo giá phải được nghiệm thu trước khi thu tiền. Hệ thống ghi nhận thanh toán toàn bộ tại garage.</p></div></div><div class="care-summary"><div class="card"><strong>${pending.length}</strong><span>Phiếu chờ thu</span></div><div class="card"><strong>${money(pending.reduce((s, t) => s + t.totalAmount, 0))}</strong><span>Chưa thu</span></div><div class="card"><strong>${money(paid.reduce((s, t) => s + t.totalAmount, 0))}</strong><span>Đã thu</span></div></div><div class="card"><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Phiếu / Xe</th><th>Tổng tiền</th><th>Nghiệm thu</th><th>Thanh toán</th><th>Thao tác</th></tr></thead><tbody>${
-      [...pending, ...paid]
-        .map((t) => {
-          const v = visits.find((v) => v.id === t.serviceVisitId),
-            ready = !t.serviceVisitId || t.qcAt || v?.qcAt;
-          return `<tr><td>#${t.id} · ${esc(t.vehicle?.licensePlate)}</td><td>${money(t.totalAmount)}</td><td>${t.serviceVisitId ? (ready ? "Đã nghiệm thu" : "Chờ nghiệm thu") : "Phiếu cũ"}</td><td>${t.status === "paid" ? "Đã thu · " + esc(t.paidAt || "") : "Chưa thu"}</td><td>${t.status === "completed" ? `<button class="btn btn-primary btn-sm" data-staff="pay" data-id="${t.id}" ${ready ? "" : "disabled"}>Thu toàn bộ</button>` : ""}<button class="btn btn-sm" data-staff="receipt" data-id="${t.id}">Chi tiết</button></td></tr>`;
-        })
-        .join("") || '<tr><td colspan="5">Không có phiếu cần thu tiền.</td></tr>'
-    }</tbody></table></div></div>`;
   }
   async function load(context = {}) {
     const guard = Garage.refreshGuard(context);
@@ -142,18 +133,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           reception();
         }
       }
-      if (allowed.includes("finance")) {
-        const vals = await Promise.all([
-          Garage.request("/repairs"),
-          Garage.request("/service/visits"),
-        ]);
-        if (guard()) {
-          [tickets, visits] = vals;
-          finance();
-        }
-      }
+      document.getElementById("staffError").hidden = true;
     } catch (e) {
-      if (!context.background) {
+      if (guard()) {
         document.getElementById("staffError").hidden = false;
         document.getElementById("staffError").textContent = e.message;
       }
@@ -226,59 +208,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (a === "intake") return vehicleForm();
     if (a === "edit") return vehicleForm(vehicles.find((v) => v.id === id));
     if (a === "service") {
-      document.querySelector('[data-target="service-section"]').click();
-      return;
-    }
-    if (a === "pay") {
-      const ticket = tickets.find((t) => t.id === id);
-      return dialog(
-        "Thu đủ tiền · Phiếu #" + id,
-        `<p>Tổng tiền: <strong>${money(ticket.totalAmount)}</strong></p><label class="form-group">Phương thức<select name="paymentMethod"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option><option value="card">Thẻ</option></select></label><label class="form-group">Mã giao dịch (bắt buộc với ngân hàng/thẻ)<input name="paymentReference" maxlength="100"></label><p class="field-help">Chỉ xác nhận sau khi thực tế nhận đủ tiền. Phiếu thu lưu người nhận và thời điểm.</p>`,
-        (f) =>
-          Garage.request("/repairs/" + id, {
-            method: "PUT",
-            body: { status: "paid", ...Object.fromEntries(new FormData(f)) },
-          }),
-      );
-    }
-    if (a === "receipt") {
-      const t = tickets.find((t) => t.id === id);
-      return dialog(
-        "Chi tiết phiếu #" + id,
-        `<p>${esc(t.vehicle?.licensePlate)} · ${money(t.totalAmount)} · ${t.status === "paid" ? "Đã thu" : "Chưa thu"}</p><div class="table-responsive"><table data-page-size="8"><thead><tr><th>Công việc / Vật tư</th><th>SL</th><th>Vật tư</th><th>Tiền công</th><th>Tổng</th></tr></thead><tbody>${t.items.map((i) => `<tr><td>${esc(i.taskName)}<small>${esc(i.partName)}</small></td><td>${i.quantity}</td><td>${money(i.partPrice)}</td><td>${money(i.laborPrice)}</td><td>${money(i.totalPrice)}</td></tr>`).join("")}</tbody></table></div>`,
-        () => Promise.resolve(),
-      );
-    }
-    if (
-      a === "pay" &&
-      !confirm(
-        "Đã nhận đủ " +
-          money(tickets.find((t) => t.id === id).totalAmount) +
-          " cho phiếu #" +
-          id +
-          "?",
-      )
-    )
-      return;
-    if (["pay", "deliver", "return", "booking"].includes(a)) {
       btn.disabled = true;
       try {
-        await Garage.request(
-          a === "pay" ? "/repairs/" + id : a === "booking" ? "/bookings/" + id : "/vehicles/" + id,
-          {
-            method: "PUT",
-            body: {
-              status:
-                a === "pay"
-                  ? "paid"
-                  : a === "deliver"
-                    ? "delivered"
-                    : a === "return"
-                      ? "waiting"
-                      : btn.dataset.status,
-            },
+        await Garage.startService(id);
+      } catch (error) {
+        Garage.toast(error.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+    if (["deliver", "return", "booking"].includes(a)) {
+      btn.disabled = true;
+      try {
+        await Garage.request(a === "booking" ? "/bookings/" + id : "/vehicles/" + id, {
+          method: "PUT",
+          body: {
+            status: a === "deliver" ? "delivered" : a === "return" ? "waiting" : btn.dataset.status,
           },
-        );
+        });
         await load();
       } catch (err) {
         Garage.toast(err.message, "error");

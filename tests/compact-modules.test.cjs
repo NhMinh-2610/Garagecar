@@ -234,7 +234,7 @@ test("quote editor keeps selection and focus, warns about stock, and retains a f
         { id: 1, name: "Dầu động cơ", sku: "OIL-01", unitPrice: 100, quantity: 2 },
         {
           id: 2,
-          name: "Dầu cho Honda",
+          name: "Dầu động cơ Honda",
           unitPrice: 200,
           quantity: 8,
           fitments: [
@@ -265,12 +265,23 @@ test("quote editor keeps selection and focus, warns about stock, and retains a f
     $("quoteJobSelect").value = "1";
     $("quoteJobSelect").dispatchEvent(new w.Event("change"));
     assert.equal($("quoteLabor").value, "50");
-    assert.equal($("quotePart").querySelector('[value="2"]').disabled, true);
-    $("quotePart").value = "1";
+    assert.equal(
+      $("quotePartOptions").options.length,
+      1,
+      "hide unrelated and incompatible materials",
+    );
+    const oil = $("quotePartOptions").options[0].value;
+    $("quotePartSearch").value = oil;
+    $("quotePartSearch").dispatchEvent(new w.Event("input"));
+    assert.equal($("quotePart").value, "1");
     $("quotePartSearch").value = "loc dau";
     $("quotePartSearch").dispatchEvent(new w.Event("input"));
-    assert.equal($("quotePart").value, "1", "filtering must not silently change the chosen part");
-    assert.ok($("quotePart").querySelector('[value="3"]'));
+    assert.equal($("quotePart").value, "", "typing must not silently keep an old material");
+    $("quoteAdd").click();
+    assert.equal(form.querySelector("[data-line-quantity]"), null);
+    assert.match(form.querySelector(".care-error").textContent, /Chọn một vật tư/);
+    $("quotePartSearch").value = oil;
+    $("quotePartSearch").dispatchEvent(new w.Event("input"));
     $("quoteQuantity").value = "4";
     $("quoteAdd").click();
     assert.match($("quoteStockNotice").textContent, /bổ sung kho/);
@@ -298,6 +309,130 @@ test("quote editor keeps selection and focus, warns about stock, and retains a f
     assert.equal(form.querySelector('[type="submit"]').disabled, false);
     w.document.querySelector("dialog [data-close]").click();
     assert.equal(w.document.querySelector("dialog"), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("quote materials follow the job, separate oil types and retain authoritative IDs", async () => {
+  const names = [
+    "Thay nhớt",
+    "Thay lọc dầu",
+    "Thay dầu và lọc dầu",
+    "Thay lọc cabin",
+    "Kiểm tra phanh",
+    "Rửa xe",
+    "Thay lọc gió điều hòa",
+    "Chẩn đoán bằng máy",
+  ];
+  const { dom, w, errors } = await moduleView(
+    "service.js",
+    "advisor",
+    "serviceWorkspace",
+    {
+      "/service/visits": [
+        { id: 1, vehicleId: 1, licensePlate: "30A12345", status: "intake", quotes: [] },
+      ],
+      "/service/resources": {
+        vehicles: [{ id: 1, carBrand: "VinFast", carModel: "VF 8", modelYear: 2024, engine: "EV" }],
+        mechanics: [],
+        wages: names.map((name, i) => ({ id: i + 1, name, price: 50 + i })),
+        inventory: [
+          { id: 1, name: "Dầu động cơ", sku: "OIL", unitPrice: 100, quantity: 8 },
+          { id: 2, name: "Lọc dầu", sku: "OIL-FILTER", unitPrice: 80, quantity: 8 },
+          { id: 3, name: "Dầu phanh", sku: "BRAKE-FLUID", unitPrice: 90, quantity: 8 },
+          {
+            id: 4,
+            name: "Lọc cabin VF 8",
+            sku: "CABIN-8",
+            unitPrice: 100,
+            quantity: 8,
+            fitments: [
+              { brand: "VinFast", model: "VF 8", yearFrom: 2023, yearTo: 2026, engine: "EV" },
+            ],
+          },
+          {
+            id: 5,
+            name: "Lọc cabin VF 5",
+            sku: "CABIN-5",
+            unitPrice: 100,
+            quantity: 8,
+            fitments: [
+              { brand: "VinFast", model: "VF 5", yearFrom: 2023, yearTo: 2026, engine: "EV" },
+            ],
+          },
+          { id: 6, name: "Lọc gió động cơ", sku: "AIR-FILTER", unitPrice: 100, quantity: 8 },
+          { id: 7, name: "Bộ má phanh", sku: "BRAKE-PAD", unitPrice: 100, quantity: 8 },
+          { id: 8, name: "Cảm biến oxy", sku: "OXY-01", unitPrice: 100, quantity: 8 },
+        ],
+      },
+      "/maintenance/catalog": {
+        components: [
+          {
+            code: "oil_filter",
+            name: "Lọc dầu",
+            materials: "Lọc đúng mã",
+            caution: "Kiểm tra rò rỉ",
+          },
+        ],
+      },
+    },
+    ["workshop"],
+  );
+  try {
+    w.document.querySelector('[data-service="quote"]').click();
+    const $ = (id) => w.document.getElementById(id);
+    const choose = (id) => {
+      $("quoteJobSelect").value = String(id);
+      $("quoteJobSelect").dispatchEvent(new w.Event("change"));
+    };
+    const suggestions = () => [...$("quotePartOptions").options].map((o) => o.value);
+    choose(1);
+    assert.equal(suggestions().length, 1);
+    assert.match(suggestions()[0], /Dầu động cơ/);
+    $("quotePartSearch").value = suggestions()[0];
+    $("quotePartSearch").dispatchEvent(new w.Event("input"));
+    assert.equal($("quotePart").value, "1");
+    choose(2);
+    assert.equal($("quotePart").value, "", "job switch must clear incompatible selection");
+    assert.equal($("quotePartSearch").value, "");
+    assert.equal(suggestions().length, 1);
+    assert.match(suggestions()[0], /Lọc dầu/);
+    assert.match($("quoteComponentHelp").textContent, /Kiểm tra rò rỉ/);
+    assert.equal($("quoteComponent"), null, "technical references must not overwrite a priced job");
+    assert.equal($("quoteLabor").value, "51");
+    choose(3);
+    assert.equal(suggestions().length, 2);
+    assert.equal(
+      suggestions().some((s) => s.includes("Dầu phanh")),
+      false,
+    );
+    choose(4);
+    assert.equal(suggestions().length, 1);
+    assert.match(suggestions()[0], /VF 8/);
+    choose(5);
+    assert.equal(suggestions().length, 2);
+    assert.ok(suggestions().every((s) => /phanh/.test(s)));
+    choose(6);
+    assert.equal(suggestions().length, 0, "car wash must not suggest engine oil");
+    choose(7);
+    assert.equal(suggestions().length, 1, "cabin filters must not include engine air filters");
+    assert.match(suggestions()[0], /VF 8/);
+    choose(8);
+    assert.equal(suggestions().length, 0);
+    $("quoteAdd").click();
+    assert.match($("quoteLines").textContent, /Không dùng vật tư/);
+    $("quoteJobSelect").value = "custom";
+    $("quoteJobSelect").dispatchEvent(new w.Event("change"));
+    $("quoteTask").value = "Thay cảm biến oxy";
+    $("quoteTask").dispatchEvent(new w.Event("input"));
+    assert.equal(suggestions().length, 1, "custom tasks can use a material named explicitly");
+    assert.match(suggestions()[0], /OXY-01/);
+    $("quotePartSearch").value = suggestions()[0];
+    $("quotePartSearch").dispatchEvent(new w.Event("input"));
+    $("quoteAdd").click();
+    assert.match($("quoteLines").textContent, /Cảm biến oxy/);
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();

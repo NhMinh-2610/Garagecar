@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("workspaceLink").textContent =
         user.role === "customer" ? "Theo dõi xe của tôi" : "Mở trang làm việc";
       document.getElementById("registerLink").hidden = true;
+      document.querySelector(".public-brand").href = "/" + user.role + "#dashboard-section";
     }
   } catch {
     /* The public page also works without a session. */

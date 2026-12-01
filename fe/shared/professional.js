@@ -68,7 +68,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     hosts[key] = host;
   }
   mount("advisorOps", "Chăm sóc sau sửa", "reception");
-  mount("financeOps", "Đề nghị chi & Sổ thu", "finance");
   mount("hrOps", "Phân ca & Chứng chỉ", "hr");
   mount(
     "myWork",
@@ -79,9 +78,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       mechanic: "workshop",
     }[user.role],
   );
-  let expenses = [],
-    receipts = [],
-    employees = [],
+  let employees = [],
     visits = [],
     followups = [],
     operations = { shifts: [], certificates: [], leave: [] };
@@ -231,25 +228,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     activate(state.active);
   }
   function render() {
-    if (hosts.financeOps)
-      hosts.financeOps.innerHTML =
-        heading(
-          "Đề nghị chi & Sổ thu",
-          "Tách người lập và người duyệt. Ghi nhận phương thức, người thu/chi và mã giao dịch.",
-        ) +
-        `<div class="operations-actions">${button("expense", "＋ Lập đề nghị chi")}</div><div class="care-summary"><div class="card"><strong>${expenses.filter((x) => x.status === "submitted").length}</strong><span>Đề nghị chờ duyệt</span></div><div class="card"><strong>${money(expenses.filter((x) => x.status === "paid").reduce((s, x) => s + Number(x.amount), 0))}</strong><span>Đã chi trong danh sách</span></div></div><div class="card"><h3>Đề nghị chi</h3>${table(
-          ["Chứng từ / Người nhận", "Số tiền", "Trạng thái", "Thao tác"],
-          expenses.map(
-            (x) =>
-              `<tr><td>${e(x.documentNumber)}<small>${e(x.payee)} · ${e(x.note)}</small></td><td>${money(x.amount)}</td><td>${e(labels[x.status])}<small>Người lập #${x.createdBy}${x.approvedBy ? " · Duyệt #" + x.approvedBy : ""}</small></td><td>${x.status === "submitted" ? (user.role === "admin" && x.createdBy !== user.id ? button("approveExpense", "Duyệt chi", x.id) : "") + (x.createdBy === user.id || user.role === "admin" ? button("cancelExpense", "Hủy đề nghị", x.id) : "") : x.status === "approved" ? button("payExpense", "Ghi chi tiền", x.id) : ""}</td></tr>`,
-          ),
-        )}</div><div class="card"><h3>Sổ phiếu thu có người nhận</h3><p class="panel-note">Thu đủ tiền tại mục Thu tiền. Phiếu đã thu trước nâng cấp giữ lịch sử cũ, không tự tạo thông tin người nhận hay phương thức. Danh sách tối đa 1.000 bản ghi gần nhất.</p>${table(
-          ["Phiếu thu / Phiếu sửa", "Số tiền", "Phương thức / Giao dịch", "Người thu / Thời điểm"],
-          receipts.map(
-            (x) =>
-              `<tr><td>PT-${x.id} / #${x.ticketId}</td><td>${money(x.amount)}</td><td>${e(labels[x.method])}<small>${e(x.reference || "—")}</small></td><td>#${x.receivedBy}<small>${e(formatDate(x.createdAt))}</small></td></tr>`,
-          ),
-        )}</div>`;
     if (hosts.hrOps)
       hosts.hrOps.innerHTML =
         heading(
@@ -288,13 +266,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             .filter((v) => v.vehicleStatus === "delivered" && v.ticketStatus === "paid")
             .map((v) => {
               const last = followups.find((x) => x.visitId === v.id);
-              return `<tr><td>#${v.id} · ${e(v.licensePlate)}</td><td>${e(formatDate(v.qcAt))}</td><td>${last ? e(labels[last.outcome]) + "<small>" + e(last.note) + (last.nextContactOn ? " · Gọi lại " + e(last.nextContactOn) : "") + "</small>" : "Chưa ghi nhận"}</td><td>${button("followup", "Ghi phản hồi", v.id)}${v.ticketId ? button("gallery", "Xem bằng chứng", v.ticketId) : ""}</td></tr>`;
+              return `<tr><td>#${v.id} · ${e(Garage.formatLicensePlate(v.licensePlate))}</td><td>${e(formatDate(v.qcAt))}</td><td>${last ? e(labels[last.outcome]) + "<small>" + e(last.note) + (last.nextContactOn ? " · Gọi lại " + e(last.nextContactOn) : "") + "</small>" : "Chưa ghi nhận"}</td><td>${button("followup", "Ghi phản hồi", v.id)}${v.ticketId ? button("gallery", "Xem bằng chứng", v.ticketId) : ""}</td></tr>`;
             }),
         )}</div>`;
-    compactWorkspace("financeOps", [
-      { key: "expenses", title: "Đề nghị chi", actions: ["expense"] },
-      { key: "receipts", title: "Sổ phiếu thu" },
-    ]);
     compactWorkspace("hrOps", [
       { key: "shifts", title: "Phân ca", actions: ["shift"] },
       { key: "certificates", title: "Chứng chỉ", actions: ["certificate"] },
@@ -330,15 +304,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     busy = true;
     try {
       const requests = [Garage.request("/hr/operations")];
-      if (hosts.financeOps)
-        requests.push(Garage.request("/finance/expenses"), Garage.request("/finance/receipts"));
       if (hosts.hrOps) requests.push(Garage.request("/service/employees"));
       if (hosts.advisorOps)
         requests.push(Garage.request("/service/visits"), Garage.request("/advisor/followups"));
       const values = await Promise.all(requests);
       if (!guard()) return;
       operations = values.shift();
-      if (hosts.financeOps) [expenses, receipts] = [values.shift(), values.shift()];
       if (hosts.hrOps) employees = values.shift();
       if (hosts.advisorOps) [visits, followups] = [values.shift(), values.shift()];
       render();
@@ -372,38 +343,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       id = b.dataset.id;
     const post = (url, body) => Garage.request(url, { method: "POST", body });
     if (action === "gallery") return Garage.openEvidence(Number(id));
-    if (action === "expense")
-      return dialog(
-        "Lập đề nghị chi",
-        select("Nhóm chi", "category", [
-          ["parts", "Phụ tùng"],
-          ["tools", "Dụng cụ"],
-          ["rent", "Thuê mặt bằng"],
-          ["utilities", "Điện / nước"],
-          ["other", "Khác"],
-        ]) +
-          field("Người nhận / Nhà cung cấp", "payee") +
-          field("Số chứng từ / hóa đơn", "documentNumber") +
-          field("Số tiền (đ)", "amount", "number", 'required min="1" step="0.01"') +
-          note(),
-        (f) => post("/finance/expenses", { ...f, amount: Number(f.amount) }),
-      );
-    if (action === "payExpense")
-      return dialog(
-        "Ghi nhận chi tiền",
-        select("Phương thức", "method", [
-          ["cash", "Tiền mặt"],
-          ["bank", "Chuyển khoản"],
-          ["card", "Thẻ"],
-        ]) +
-          field(
-            "Mã giao dịch (bắt buộc với ngân hàng/thẻ)",
-            "reference",
-            "text",
-            'maxlength="100"',
-          ),
-        (f) => post(`/finance/expenses/${id}/pay`, f),
-      );
     if (action === "shift")
       return dialog(
         "Phân ca nhân viên",
@@ -481,8 +420,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           }),
       );
     const paths = {
-      approveExpense: `/finance/expenses/${id}/approve`,
-      cancelExpense: `/finance/expenses/${id}/cancel`,
       cancelShift: `/hr/shifts/${id}/cancel`,
     };
     if (paths[action] && confirm("Xác nhận thao tác này?")) {
