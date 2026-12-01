@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         .map(
           (v) =>
             new Option(
-              `${v.licensePlate} · ${v.customerName}`,
+              `${Garage.formatLicensePlate(v.licensePlate)} · ${v.customerName}`,
               v.id,
               false,
               selected.includes(String(v.id)),
@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         .slice(0, 10)
         .map(
           (v) =>
-            `<button class="btn btn-sm" data-create-customer="${v.id}">${esc(v.licensePlate)} · Tạo tài khoản</button>`,
+            `<button class="btn btn-sm" data-create-customer="${v.id}">${esc(Garage.formatLicensePlate(v.licensePlate))} · Tạo tài khoản</button>`,
         )
         .join("")}</div>`;
     if (!canAccounts)

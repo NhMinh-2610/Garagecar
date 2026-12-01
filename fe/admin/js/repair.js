@@ -33,7 +33,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         (t) =>
           (!focusedTicketId || t.id === focusedTicketId) &&
           (!mechanic || String(t.mechanicId) === mechanic) &&
-          [t.vehicle?.licensePlate, t.vehicle?.customerName, t.mechanicName]
+          [
+            t.vehicle?.licensePlate,
+            Garage.formatLicensePlate(t.vehicle?.licensePlate),
+            t.vehicle?.customerName,
+            t.mechanicName,
+          ]
             .join(" ")
             .toLowerCase()
             .includes(search),
@@ -56,7 +61,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               const names = t.items.map((i) => i.taskName).join(", ");
               if (t.status === "working") {
                 return `<tr data-ticket-row="${t.id}"><td><button class="btn btn-sm" data-action="expand" data-id="${t.id}" aria-label="Xem hạng mục">☰</button></td>
-                            <td>${esc(v.licensePlate)}</td><td>${esc(v.carBrand)}</td><td>${esc(t.mechanicName)}</td>
+                            <td>${esc(Garage.formatLicensePlate(v.licensePlate))}</td><td>${esc(v.carBrand)}</td><td>${esc(t.mechanicName)}</td>
                             <td>${done}/${t.items.length} hạng mục</td><td>
                             <button class="btn btn-success btn-sm" data-action="complete" data-id="${t.id}" ${done !== t.items.length || !done ? "disabled" : ""}>Hoàn thành</button>
                             <button class="btn btn-secondary btn-sm" data-action="edit" data-id="${t.id}">Phân công</button></td></tr>
@@ -78,7 +83,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         ? `<button class="btn btn-success btn-sm" data-action="pay" data-id="${t.id}">Thu tiền</button>`
                         : ""
                     }`;
-              return `<tr data-ticket-row="${t.id}"><td>${esc(v.licensePlate)}</td><td>${esc(v.carBrand)}</td><td>${esc(names)}</td><td>${esc(t.mechanicName)}</td>
+              return `<tr data-ticket-row="${t.id}"><td>${esc(Garage.formatLicensePlate(v.licensePlate))}</td><td>${esc(v.carBrand)}</td><td>${esc(names)}</td><td>${esc(t.mechanicName)}</td>
                         ${t.status !== "draft" ? `<td>${money(t.totalAmount)}</td>` : ""}
                         <td><span class="badge ${t.status === "paid" ? "badge-done" : "badge-pending"}">${{ draft: "Chờ sửa", completed: "Chờ thanh toán", paid: "Đã thanh toán" }[t.status]}</span></td><td>${actions}</td></tr>`;
             })
@@ -89,8 +94,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast(error.message, "error");
     }
   }
-  async function loadMechanics() {
-    const mechanics = await Garage.request("/mechanics");
+  function needsWorkshopResources() {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    const permissions = Garage.permissionsFor(user);
+    return ["reception", "catalog", "hr"].some((p) => !permissions.includes(p));
+  }
+  async function loadMechanics(rows = null) {
+    const mechanics =
+      rows ||
+      (needsWorkshopResources()
+        ? (await Garage.request("/service/resources")).mechanics
+        : await Garage.request("/mechanics?eligible_only=true"));
     const select = byId("filterMechanic");
     const value = select.value;
     select.replaceChildren(
@@ -153,11 +167,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   async function open(vehicleId = null, ticket = null) {
     try {
+      const resources = needsWorkshopResources()
+        ? await Garage.request("/service/resources")
+        : null;
       const [vehicles, mechanics, parts, wages, visits] = await Promise.all([
-        Garage.request("/vehicles"),
-        loadMechanics(),
-        Garage.request("/inventory"),
-        Garage.request("/settings/wages"),
+        resources ? Promise.resolve(resources.vehicles) : Garage.request("/vehicles"),
+        loadMechanics(resources?.mechanics),
+        resources ? Promise.resolve(resources.inventory) : Garage.request("/inventory"),
+        resources ? Promise.resolve(resources.wages) : Garage.request("/settings/wages"),
         ticket
           ? Promise.resolve([])
           : Garage.request(
@@ -176,14 +193,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       const selectable = vehicles.filter(
         (v) =>
           v.id === ticket?.vehicleId ||
-          (v.status !== "delivered" && !v.repairTickets.some((t) => t.status !== "paid")),
+          (v.status !== "delivered" &&
+            !v.ticketId &&
+            !(v.repairTickets || []).some((t) => t.status !== "paid")),
       );
       byId("repairVehicleSelect").replaceChildren(
         new Option("-- Chọn xe --", ""),
         ...selectable.map(
           (v) =>
             new Option(
-              v.licensePlate +
+              Garage.formatLicensePlate(v.licensePlate) +
                 " — " +
                 v.customerName +
                 (activeVisits.some((visit) => visit.vehicleId === v.id) ? " · Theo báo giá" : ""),
@@ -374,7 +393,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         dialog.id = "ticketDetailDialog";
         document.body.append(dialog);
       }
-      dialog.innerHTML = `<h3>Phiếu sửa #${detail.id} · ${esc(detail.vehicle.licensePlate)}</h3>
+      dialog.innerHTML = `<h3>Phiếu sửa #${detail.id} · ${esc(Garage.formatLicensePlate(detail.vehicle.licensePlate))}</h3>
                 <p class="muted">${esc(detail.vehicle.customerName)} · ${esc(detail.mechanicName)}</p>
                 <div class="table-responsive"><table><thead><tr><th>Hạng mục</th><th>Vật tư</th><th>Số lượng</th><th>Tiền công</th><th>Thành tiền</th></tr></thead>
                 <tbody>${detail.items.map((i) => `<tr><td>${esc(i.taskName)}</td><td>${esc(i.partName)}</td><td>${i.quantity}</td><td>${money(i.laborPrice)}</td><td>${money(i.totalPrice)}</td></tr>`).join("")}</tbody></table></div>

@@ -86,11 +86,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   function metadata(thread) {
     selected = { ...thread };
     $("supportSubject").textContent = customer
-      ? thread.licensePlate || "Tư vấn chung"
+      ? Garage.formatLicensePlate(thread.licensePlate) || "Tư vấn chung"
       : thread.customerName;
     $("supportMeta").textContent = [
       thread.licensePlate
-        ? `${thread.licensePlate} · ${thread.carBrand || ""} ${thread.carModel || ""}`
+        ? `${Garage.formatLicensePlate(thread.licensePlate)} · ${thread.carBrand || ""} ${thread.carModel || ""}`
         : "Tư vấn chung",
       thread.advisorName ? `Cố vấn: ${thread.advisorName}` : "Chờ cố vấn tiếp nhận",
       thread.status === "closed" ? "Đã kết thúc" : "Đang trao đổi",
@@ -124,7 +124,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       button.className = "support-contact" + (selected?.id === thread.id ? " active" : "");
       button.setAttribute("aria-pressed", String(selected?.id === thread.id));
       button.disabled = sending || changing;
-      button.innerHTML = `<strong>${e(customer ? thread.licensePlate || "Tư vấn chung" : thread.customerName)}${thread.unreadCount ? `<span class="support-badge">${Number(thread.unreadCount)}</span>` : ""}</strong><small>${e(customer ? thread.advisorName || "Chờ garage tiếp nhận" : thread.licensePlate || "Tư vấn chung")} · ${thread.status === "closed" ? "Đã kết thúc" : "Đang mở"}</small><small>${e(thread.lastMessage || "Chưa có tin nhắn")}</small>`;
+      button.innerHTML = `<strong>${e(customer ? Garage.formatLicensePlate(thread.licensePlate) || "Tư vấn chung" : thread.customerName)}${thread.unreadCount ? `<span class="support-badge">${Number(thread.unreadCount)}</span>` : ""}</strong><small>${e(customer ? thread.advisorName || "Chờ garage tiếp nhận" : Garage.formatLicensePlate(thread.licensePlate) || "Tư vấn chung")} · ${thread.status === "closed" ? "Đã kết thúc" : "Đang mở"}</small><small>${e(thread.lastMessage || "Chưa có tin nhắn")}</small>`;
       list.append(button);
     }
     if (!inbox.length)
@@ -403,7 +403,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         for (const vehicle of vehicles) {
           const option = document.createElement("option");
           option.value = vehicle.id;
-          option.textContent = `${vehicle.licensePlate} · ${vehicle.carBrand} ${vehicle.carModel || ""}`;
+          option.textContent = `${Garage.formatLicensePlate(vehicle.licensePlate)} · ${vehicle.carBrand} ${vehicle.carModel || ""}`;
           $("supportVehicle").append(option);
         }
       })

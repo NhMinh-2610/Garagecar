@@ -60,14 +60,19 @@
           .slice(0, 5)
           .map(
             (r) =>
-              `<li><div><strong>${e(r.vehicle?.licensePlate || "Xe")} · Phiếu #${r.id}</strong><small>${formatDate(r.createdAt)} · ${e(r.mechanicName || "Chưa phân công")}</small>${progress(r)}</div><div class="actions">${badge(r.status)}<button class="btn btn-sm" data-detail="${r.id}">Chi tiết</button></div></li>`,
+              `<li><div><strong>${e(Garage.formatLicensePlate(r.vehicle?.licensePlate || "Xe"))} · Phiếu #${r.id}</strong><small>${formatDate(r.createdAt)} · ${e(r.mechanicName || "Chưa phân công")}</small>${progress(r)}</div><div class="actions">${badge(r.status)}<button class="btn btn-sm" data-detail="${r.id}">Chi tiết</button></div></li>`,
           )
           .join("") ||
         '<li class="empty-state">Chưa có phiếu sửa chữa. Bạn có thể đặt lịch để garage tiếp nhận xe.</li>';
       const selected = $("repairVehicle").value;
       $("repairVehicle").innerHTML =
         '<option value="">Tất cả xe</option>' +
-        vehicles.map((v) => `<option value="${v.id}">${e(v.licensePlate)}</option>`).join("");
+        vehicles
+          .map(
+            (v) =>
+              `<option value="${v.id}">${e(Garage.formatLicensePlate(v.licensePlate))}</option>`,
+          )
+          .join("");
       $("repairVehicle").value = vehicles.some((v) => String(v.id) === selected) ? selected : "";
       renderVehicles();
       renderRepairs();
@@ -95,7 +100,7 @@
     const rows = vehicles.filter(
       (v) =>
         (!status || v.status === status) &&
-        `${v.licensePlate} ${v.carBrand} ${v.carModel || ""}`
+        `${v.licensePlate} ${Garage.formatLicensePlate(v.licensePlate)} ${v.carBrand} ${v.carModel || ""}`
           .toLocaleLowerCase("vi")
           .includes(query),
     );
@@ -103,7 +108,7 @@
       rows
         .map(
           (v) =>
-            `<tr><td><strong>${e(v.licensePlate)}</strong></td><td>${e(v.carBrand)} ${e(v.carModel || "")}</td><td><span class="badge badge-${v.status === "repairing" ? "working" : "inactive"}">${e(vehicleStatuses[v.status] || v.status)}</span></td><td>${formatDate(v.receivedDate)}</td><td><button class="btn btn-sm" data-vehicle="${v.id}">Xem phiếu sửa</button></td></tr>`,
+            `<tr><td><strong>${e(Garage.formatLicensePlate(v.licensePlate))}</strong></td><td>${e(v.carBrand)} ${e(v.carModel || "")}</td><td><span class="badge badge-${v.status === "repairing" ? "working" : "inactive"}">${e(vehicleStatuses[v.status] || v.status)}</span></td><td>${formatDate(v.receivedDate)}</td><td><button class="btn btn-sm" data-vehicle="${v.id}">Xem phiếu sửa</button></td></tr>`,
         )
         .join("") || '<tr><td colspan="5" class="empty-state">Không có xe phù hợp.</td></tr>';
   }
@@ -115,7 +120,7 @@
       (r) =>
         (!status || status === r.status) &&
         (!vehicle || String(r.vehicleId) === vehicle) &&
-        `#${r.id} ${r.vehicle?.licensePlate || ""} ${r.mechanicName || ""}`
+        `#${r.id} ${r.vehicle?.licensePlate || ""} ${Garage.formatLicensePlate(r.vehicle?.licensePlate)} ${r.mechanicName || ""}`
           .toLocaleLowerCase("vi")
           .includes(query),
     );
@@ -123,7 +128,7 @@
       rows
         .map(
           (r) =>
-            `<tr><td><strong>#${r.id}</strong><br><small>${formatDate(r.createdAt)}</small></td><td>${e(r.vehicle?.licensePlate || "—")}</td><td>${e(r.mechanicName || "Chưa phân công")}</td><td>${progress(r)}</td><td><strong>${formatCurrency(r.totalAmount)}</strong></td><td>${badge(r.status)}</td><td><button class="btn btn-sm" data-detail="${r.id}">Xem chi tiết</button><button class="btn btn-sm" data-evidence-ticket="${r.id}">Ảnh công việc</button></td></tr>`,
+            `<tr><td><strong>#${r.id}</strong><br><small>${formatDate(r.createdAt)}</small></td><td>${e(Garage.formatLicensePlate(r.vehicle?.licensePlate || "—"))}</td><td>${e(r.mechanicName || "Chưa phân công")}</td><td>${progress(r)}</td><td><strong>${formatCurrency(r.totalAmount)}</strong></td><td>${badge(r.status)}</td><td><button class="btn btn-sm" data-detail="${r.id}">Xem chi tiết</button><button class="btn btn-sm" data-evidence-ticket="${r.id}">Ảnh công việc</button></td></tr>`,
         )
         .join("") ||
       '<tr><td colspan="7" class="empty-state">Không có phiếu phù hợp với bộ lọc.</td></tr>';
@@ -140,7 +145,7 @@
       const current = Object.keys(statuses).indexOf(r.status);
       const dates = [r.createdAt, r.startedAt, r.completedAt, r.paidAt];
       $("repairDetailContent").innerHTML =
-        `<div class="invoice-box"><p class="eyebrow">AUTOPRO · ${r.status === "paid" ? "PHIẾU THU" : "CHI TIẾT SỬA CHỮA"}</p><h2>Phiếu #${r.id} · ${e(r.vehicle?.licensePlate || "")}</h2><dl class="detail-grid"><div><dt>Khách hàng</dt><dd>${e(r.vehicle?.customerName || "—")}</dd></div><div><dt>Kỹ thuật viên</dt><dd>${e(r.mechanicName || "Chưa phân công")}</dd></div><div><dt>Xe</dt><dd>${e(r.vehicle?.carBrand || "")} ${e(r.vehicle?.carModel || "")}</dd></div><div><dt>Trạng thái</dt><dd>${badge(r.status)}</dd></div></dl><ol class="timeline">${Object.entries(
+        `<div class="invoice-box"><p class="eyebrow">AUTOPRO · ${r.status === "paid" ? "PHIẾU THU" : "CHI TIẾT SỬA CHỮA"}</p><h2>Phiếu #${r.id} · ${e(Garage.formatLicensePlate(r.vehicle?.licensePlate || ""))}</h2><dl class="detail-grid"><div><dt>Khách hàng</dt><dd>${e(r.vehicle?.customerName || "—")}</dd></div><div><dt>Kỹ thuật viên</dt><dd>${e(r.mechanicName || "Chưa phân công")}</dd></div><div><dt>Xe</dt><dd>${e(r.vehicle?.carBrand || "")} ${e(r.vehicle?.carModel || "")}</dd></div><div><dt>Trạng thái</dt><dd>${badge(r.status)}</dd></div></dl><ol class="timeline">${Object.entries(
           statuses,
         )
           .map(

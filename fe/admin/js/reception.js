@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const byId = (id) => document.getElementById(id);
   const esc = Garage.escape;
   const canWorkshop = await Garage.whenAllowed("workshop");
+  Garage.bindLicensePlateInput(document.getElementById("licensePlate"));
+  Garage.bindLicensePlateInput(document.getElementById("editLicensePlate"));
   let vehicles = [],
     customers = [],
     brands = [];
@@ -28,15 +30,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
     byId("receptionTable").querySelector("tbody").innerHTML =
       vehicles
-        .filter((v) =>
-          [v.licensePlate, v.customerName, v.phone, v.carBrand]
-            .join(" ")
-            .toLowerCase()
-            .includes(search),
+        .filter(
+          (v) =>
+            Garage.matchesLicensePlate(v.licensePlate, search) ||
+            [v.licensePlate, v.customerName, v.phone, v.carBrand]
+              .join(" ")
+              .toLowerCase()
+              .includes(search),
         )
         .map((v) => {
           const unpaid = v.repairTickets.some((t) => t.status !== "paid");
-          return `<tr><td>${esc(v.licensePlate)}</td><td>${esc(v.customerName)}<br><small>${esc(v.phone)} · ${v.customerId ? "Đã liên kết tài khoản" : "Khách vãng lai / chưa liên kết"}</small></td>
+          return `<tr><td>${esc(Garage.formatLicensePlate(v.licensePlate))}</td><td>${esc(v.customerName)}<br><small>${esc(v.phone)} · ${v.customerId ? "Đã liên kết tài khoản" : "Khách vãng lai / chưa liên kết"}</small></td>
                 <td>${esc(v.carBrand)} ${esc(v.carModel || "")}</td><td>${Garage.date(v.receivedDate)?.toLocaleDateString("vi-VN") || "—"}</td>
                 <td><span class="badge badge-${v.status === "repairing" ? "working" : "pending"}">${v.status === "completed" && unpaid ? "Chờ thanh toán" : labels[v.status]}</span></td>
                 <td><div class="vehicle-actions">
@@ -44,7 +48,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ${v.status === "completed" && !unpaid ? `<button class="btn btn-sm btn-success" data-action="deliver" data-id="${v.id}">Giao xe</button>` : ""}
                 ${v.status === "delivered" ? `<button class="btn btn-sm btn-success" data-action="receive" data-id="${v.id}">Tiếp nhận lại</button>` : ""}
                 <button class="btn btn-sm btn-secondary" data-action="edit" data-id="${v.id}">Sửa thông tin</button>
-                ${!v.repairTickets.length ? `<button class="btn btn-sm btn-quiet-danger" data-action="delete" data-id="${v.id}" aria-label="Xóa xe ${esc(v.licensePlate)}">Xóa</button>` : ""}</div></td>
+                ${!v.repairTickets.length ? `<button class="btn btn-sm btn-quiet-danger" data-action="delete" data-id="${v.id}" aria-label="Xóa xe ${esc(Garage.formatLicensePlate(v.licensePlate))}">Xóa</button>` : ""}</div></td>
                 <td><button class="btn btn-sm" data-action="history" data-id="${v.id}">Lịch sử (${v.repairTickets.length})</button></td></tr>
                 <tr id="vehicle-history-${v.id}" hidden><td colspan="7">${v.repairTickets.map((t) => `<p>#${t.id} · ${esc(t.mechanicName)} · ${{ draft: "Chờ sửa", working: "Đang sửa", completed: "Chờ thanh toán", paid: "Đã thanh toán" }[t.status]} · ${formatCurrency(t.totalAmount)}</p>`).join("") || "Chưa có lịch sử sửa chữa."}</td></tr>`;
         })
@@ -134,7 +138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const button = form.querySelector('[type="submit"]');
       const get = (name, id) => (editing ? byId(id).value : form.elements[name].value);
       const data = {
-        licensePlate: get("licensePlate", "editLicensePlate"),
+        licensePlate: Garage.normalizeLicensePlate(get("licensePlate", "editLicensePlate")),
         customerName: get("customerName", "editCustomerName"),
         phone: get("phone", "editPhone"),
         address: get("address", "editAddress"),
@@ -186,7 +190,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           ["editModelSelect", "carModel"],
           ["editCustomerSelect", "customerId"],
         ]) {
-          byId(id).value = vehicle[key] || "";
+          byId(id).value =
+            key === "licensePlate" ? Garage.formatLicensePlate(vehicle[key]) : vehicle[key] || "";
         }
         byId("editVehicleModal").style.display = "block";
         return;

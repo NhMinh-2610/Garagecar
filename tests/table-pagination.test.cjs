@@ -82,3 +82,28 @@ test("dynamically mounted lists receive pagination without changing detail table
     dom.window.close();
   }
 });
+
+test("expanded detail rows follow their parent between pages without opening collapsed rows", async () => {
+  const dom = await list(10);
+  try {
+    const d = dom.window.document;
+    const body = d.querySelector("tbody");
+    body.rows[0].insertAdjacentHTML(
+      "afterend",
+      '<tr id="details-1"><td colspan="2">Checklist</td></tr>',
+    );
+    body.rows[2].insertAdjacentHTML(
+      "afterend",
+      '<tr id="vehicle-history-2" hidden><td colspan="2">History</td></tr>',
+    );
+    await tick();
+    d.querySelector(".record-pager button:last-child").click();
+    assert.equal(d.getElementById("details-1").hidden, true);
+    assert.equal(d.getElementById("vehicle-history-2").hidden, true);
+    d.querySelector(".record-pager button:first-of-type").click();
+    assert.equal(d.getElementById("details-1").hidden, false);
+    assert.equal(d.getElementById("vehicle-history-2").hidden, true);
+  } finally {
+    dom.window.close();
+  }
+});

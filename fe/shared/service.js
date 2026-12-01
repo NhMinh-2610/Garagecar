@@ -125,11 +125,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const search = d.querySelector("#servicePickerSearch");
     const draw = () => {
       const query = search.value.trim().toLocaleLowerCase("vi-VN");
-      const matches = candidates.filter((v) =>
-        [v.licensePlate, v.customerName, v.carBrand, v.carModel]
-          .join(" ")
-          .toLocaleLowerCase("vi-VN")
-          .includes(query),
+      const matches = candidates.filter(
+        (v) =>
+          Garage.matchesLicensePlate(v.licensePlate, query) ||
+          [v.licensePlate, v.customerName, v.carBrand, v.carModel]
+            .join(" ")
+            .toLocaleLowerCase("vi-VN")
+            .includes(query),
       );
       d.querySelector("#servicePickerCount").textContent =
         `${matches.length} xe · Hiển thị tối đa 12 kết quả, nhập biển số để tìm nhanh.`;
@@ -148,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   : vehicle.ticketId
                     ? "Xem phiếu sửa"
                     : "Tiếp nhận & Báo giá";
-            return `<div class="workflow-picker-row"><div><strong>${esc(vehicle.licensePlate)}</strong><span>${esc(vehicle.customerName)} · ${esc(vehicle.carBrand || "")} ${esc(vehicle.carModel || "")}</span><small>${visit ? esc(nextHint(visit, quote)) : vehicle.ticketId ? `Đã có phiếu #${vehicle.ticketId}. Tiếp tục phiếu hiện tại.` : existing ? `Tiếp tục lượt dịch vụ #${existing}.` : "Chưa có hồ sơ đang mở · Ghi nhu cầu và lập báo giá sơ bộ."}</small></div><button type="button" class="btn btn-primary btn-sm" data-picker-vehicle="${vehicle.id}" ${vehicle.ticketId && !existing && !Garage.openRepairTicket ? "disabled" : ""}>${title}</button></div>`;
+            return `<div class="workflow-picker-row"><div><strong>${esc(Garage.formatLicensePlate(vehicle.licensePlate))}</strong><span>${esc(vehicle.customerName)} · ${esc(vehicle.carBrand || "")} ${esc(vehicle.carModel || "")}</span><small>${visit ? esc(nextHint(visit, quote)) : vehicle.ticketId ? `Đã có phiếu #${vehicle.ticketId}. Tiếp tục phiếu hiện tại.` : existing ? `Tiếp tục lượt dịch vụ #${existing}.` : "Chưa có hồ sơ đang mở · Ghi nhu cầu và lập báo giá sơ bộ."}</small></div><button type="button" class="btn btn-primary btn-sm" data-picker-vehicle="${vehicle.id}" ${vehicle.ticketId && !existing && !Garage.openRepairTicket ? "disabled" : ""}>${title}</button></div>`;
           })
           .join("") ||
         '<p class="quote-empty">Không có xe phù hợp. Tiếp nhận xe tại mục Tiếp nhận & Lịch hẹn trước khi tạo hồ sơ dịch vụ.</p>';
@@ -306,7 +308,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       : "Chưa lập báo giá";
     const step = workflowStep(v);
     return `<article class="visit-card visit-row" data-visit-id="${v.id}">
-      <div class="visit-row-summary"><div class="visit-identity"><h3>#${v.id} · ${esc(v.licensePlate)}</h3><p class="visit-concern">${esc(v.concern)}</p><div class="visit-meta"><span class="badge">${esc(statuses[v.status] || v.status)}</span><span>${esc(quotation)}</span></div></div>
+      <div class="visit-row-summary"><div class="visit-identity"><h3>#${v.id} · ${esc(Garage.formatLicensePlate(v.licensePlate))}</h3><p class="visit-concern">${esc(v.concern)}</p><div class="visit-meta"><span class="badge">${esc(statuses[v.status] || v.status)}</span><span>${esc(quotation)}</span></div></div>
         <div class="visit-next-action">${primary ? primary.html.replace('class="btn btn-sm"', 'class="btn btn-primary btn-sm"') : ticketControl || '<span class="panel-note">Theo dõi tiến độ</span>'}${secondaryDecision?.html || ""}</div></div>
       <ol class="workflow-steps" aria-label="Tiến trình dịch vụ">${steps.map((label, i) => `<li class="${i < step ? "is-done" : i === step ? "is-current" : ""}" ${i === step ? 'aria-current="step"' : ""}><span aria-hidden="true">${i < step ? "✓" : i + 1}</span>${label}</li>`).join("")}</ol>
       <div class="workflow-next"><span class="workflow-kicker">${v.status === "closed" ? "ĐÃ KẾT THÚC" : "BƯỚC TIẾP THEO"}</span><p>${esc(nextHint(v, latest))}</p>${advisor && !v.mechanicId && ["diagnosis", "awaiting_approval", "ready"].includes(v.status) ? serviceButton("assignment", "Giao thợ kiểm tra", v.id) : ""}</div>
@@ -330,10 +332,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       return (
         (!serviceView.visitId || visit.id === serviceView.visitId) &&
         statusMatch &&
-        [visit.id, visit.licensePlate, visit.concern, visit.diagnosis]
-          .join(" ")
-          .toLocaleLowerCase("vi-VN")
-          .includes(query)
+        (Garage.matchesLicensePlate(visit.licensePlate, query) ||
+          [visit.id, visit.licensePlate, visit.concern, visit.diagnosis]
+            .join(" ")
+            .toLocaleLowerCase("vi-VN")
+            .includes(query))
       );
     });
     const pages = Math.max(1, Math.ceil(visible.length / 12));
@@ -468,7 +471,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
     const d = dialog(
       "Tiếp nhận dịch vụ",
-      `<p class="workflow-intro">Ghi nhu cầu và tình trạng xe một lần. Sau khi lưu, hồ sơ sẽ hướng dẫn bạn lập báo giá và chuyển vào xưởng.</p><label class="form-group">Xe cần làm dịch vụ<select name="vehicleId" required><option value="">Chọn biển số · tìm bằng bàn phím</option>${available.map((v) => `<option value="${v.id}" ${v.id === Number(vehicleId) ? "selected" : ""}>${esc(v.licensePlate)} · ${esc(v.customerName)} · ${esc(v.carBrand || "")} ${esc(v.carModel || "")}</option>`).join("")}</select></label><p class="field-help">${available.length ? "Chỉ hiển thị xe đã tiếp nhận, chưa có lượt dịch vụ hoặc phiếu đang mở." : "Chưa có xe phù hợp. Tiếp nhận xe tại mục Tiếp nhận & Lịch hẹn, hoặc tiếp tục hồ sơ đang có trong danh sách."}</p><label class="form-group">Khách cần kiểm tra / sửa gì?<textarea name="concern" required minlength="3" maxlength="2000" rows="3" placeholder="Ví dụ: Bảo dưỡng định kỳ, phanh có tiếng kêu khi giảm tốc…"></textarea></label><label class="form-group">Tình trạng ghi nhận khi nhận xe<textarea name="initialInspection" required minlength="3" maxlength="4000" rows="3" placeholder="Ghi đèn báo, ngoại thất, mức nhiên liệu và dấu hiệu bất thường đã kiểm tra."></textarea></label><details class="workflow-optional"><summary>Phân công kiểm tra ngay (tùy chọn)</summary><label class="form-group">Kỹ thuật viên<select name="mechanicId"><option value="">Phân công sau</option>${mechanics.map((m) => `<option value="${m.id}">${esc(m.fullName)}</option>`).join("")}</select></label></details>`,
+      `<p class="workflow-intro">Ghi nhu cầu và tình trạng xe một lần. Sau khi lưu, hồ sơ sẽ hướng dẫn bạn lập báo giá và chuyển vào xưởng.</p><label class="form-group">Xe cần làm dịch vụ<select name="vehicleId" required><option value="">Chọn biển số · tìm bằng bàn phím</option>${available.map((v) => `<option value="${v.id}" ${v.id === Number(vehicleId) ? "selected" : ""}>${esc(Garage.formatLicensePlate(v.licensePlate))} · ${esc(v.customerName)} · ${esc(v.carBrand || "")} ${esc(v.carModel || "")}</option>`).join("")}</select></label><p class="field-help">${available.length ? "Chỉ hiển thị xe đã tiếp nhận, chưa có lượt dịch vụ hoặc phiếu đang mở." : "Chưa có xe phù hợp. Tiếp nhận xe tại mục Tiếp nhận & Lịch hẹn, hoặc tiếp tục hồ sơ đang có trong danh sách."}</p><label class="form-group">Khách cần kiểm tra / sửa gì?<textarea name="concern" required minlength="3" maxlength="2000" rows="3" placeholder="Ví dụ: Bảo dưỡng định kỳ, phanh có tiếng kêu khi giảm tốc…"></textarea></label><label class="form-group">Tình trạng ghi nhận khi nhận xe<textarea name="initialInspection" required minlength="3" maxlength="4000" rows="3" placeholder="Ghi đèn báo, ngoại thất, mức nhiên liệu và dấu hiệu bất thường đã kiểm tra."></textarea></label><details class="workflow-optional"><summary>Phân công kiểm tra ngay (tùy chọn)</summary><label class="form-group">Kỹ thuật viên<select name="mechanicId"><option value="">Phân công sau</option>${mechanics.map((m) => `<option value="${m.id}">${esc(m.fullName)}</option>`).join("")}</select></label></details>`,
       async (f) => {
         const body = Object.fromEntries(new FormData(f));
         body.vehicleId = Number(body.vehicleId);
@@ -495,6 +498,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const matches = available.filter(
           (v) =>
             String(v.id) === selected ||
+            Garage.matchesLicensePlate(v.licensePlate, query) ||
             [v.licensePlate, v.customerName, v.carBrand, v.carModel]
               .join(" ")
               .toLocaleLowerCase("vi-VN")
@@ -505,7 +509,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           matches
             .map(
               (v) =>
-                `<option value="${v.id}">${esc(v.licensePlate)} · ${esc(v.customerName)} · ${esc(v.carBrand || "")} ${esc(v.carModel || "")}</option>`,
+                `<option value="${v.id}">${esc(Garage.formatLicensePlate(v.licensePlate))} · ${esc(v.customerName)} · ${esc(v.carBrand || "")} ${esc(v.carModel || "")}</option>`,
             )
             .join("");
         select.value = selected || (matches.length === 1 ? matches[0].id : "");
@@ -521,13 +525,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       .reverse()
       .find((q) => q.items?.length && ["approved", "pending"].includes(q.status));
     const d = dialog(
-      "Báo giá " + (stage === "final" ? "chính thức" : "sơ bộ") + " · " + v.licensePlate,
+      "Báo giá " +
+        (stage === "final" ? "chính thức" : "sơ bộ") +
+        " · " +
+        Garage.formatLicensePlate(v.licensePlate),
       `<p class="workflow-intro">${stage === "final" ? "Dựa trên kết quả kiểm tra để chốt công việc và gửi khách duyệt." : "Chọn công việc cần kiểm tra hoặc sửa. Tiền công lấy từ bảng giá của garage."}</p>${v.diagnosis ? `<div class="workflow-context"><strong>Kết quả kiểm tra</strong><p>${esc(v.diagnosis)}</p></div>` : ""}
       ${previous ? `<div class="workflow-reuse"><span>Đã có ${previous.items.length} hạng mục ở báo giá ${previous.stage === "final" ? "chính thức" : "sơ bộ"}.</span><button type="button" class="btn btn-sm" id="quoteReuse">Dùng lại hạng mục</button></div>` : ""}
       <div class="quote-composer"><div class="quote-entry"><h4><span class="workflow-number">1</span> Chọn công việc & Vật tư</h4><label class="form-group">Công việc trong bảng giá<select id="quoteJobSelect"><option value="">Chọn công việc có sẵn</option>${wages.map((w) => `<option value="${w.id}">${esc(w.name)} · ${money(w.price)}</option>`).join("")}<option value="custom">Công việc khác</option></select></label><label class="form-group">Nội dung công việc<input id="quoteTask" maxlength="255" placeholder="Chọn ở trên hoặc nhập công việc khác"></label>
-      <label class="form-group">Tìm vật tư theo tên hoặc mã<input type="search" id="quotePartSearch" placeholder="Ví dụ: lọc dầu, SKU…"></label><label class="form-group">Vật tư<select id="quotePart"><option value="">Không dùng vật tư</option></select></label><p id="quotePartHelp" class="field-help" role="status"></p>
+      <label class="form-group">Vật tư · tìm và chọn<input id="quotePartSearch" list="quotePartOptions" autocomplete="off" placeholder="Nhập tên hoặc mã vật tư; để trống nếu không dùng"><datalist id="quotePartOptions"></datalist><input type="hidden" id="quotePart"></label><p id="quotePartHelp" class="field-help" role="status"></p>
       <div class="form-grid"><label class="form-group">Số lượng<input id="quoteQuantity" type="number" min="1" max="100000" value="1"></label><label class="form-group">Tiền công / hạng mục (đ)<input id="quoteLabor" type="number" min="0" max="999999999999" step="0.01" value="0"></label></div><button type="button" class="btn btn-secondary" id="quoteAdd">＋ Thêm vào báo giá</button>
-      <details class="workflow-optional"><summary>Tra bộ phận & Lưu ý kỹ thuật</summary><label class="form-group">Bộ phận<select id="quoteComponent"><option value="">Chọn bộ phận</option>${parts.map((p) => `<option value="${p.code}">${esc(p.name)}</option>`).join("")}</select></label><p id="quoteComponentHelp" class="field-help"></p></details></div>
+      <details class="workflow-optional"><summary>Lưu ý kỹ thuật theo công việc</summary><p id="quoteComponentHelp" class="field-help"></p></details></div>
       <aside class="quote-review" aria-label="Xem lại báo giá"><h4><span class="workflow-number">2</span> Kiểm tra trước khi gửi</h4><div id="quoteLines"></div><div class="workflow-total"><span>Tổng dự tính</span><strong id="quoteTotal" aria-live="polite">0 ₫</strong></div><p class="field-help">Tiền công tính một lần cho mỗi hạng mục. Chưa xuất kho; mã phụ tùng cần được đối chiếu theo VIN.</p><p id="quoteStockNotice" class="field-help" role="status"></p></aside></div>`,
       async () => {
         if (!lines.length) throw Error("Thêm ít nhất một công việc.");
@@ -594,41 +601,155 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? "match"
         : "mismatch";
     };
+    // Phân loại theo cụm từ cụ thể: "dầu" không được nối dầu máy với dầu phanh.
+    // Tên/mã là dữ liệu hiện có của kho; chưa xác định được loại thì không gợi ý bừa.
+    const materialRules = [
+      [
+        "engine_oil",
+        /\b(nhot|dau dong co|engine oil|change oil|thay dau(?! phanh| hop so| cau| tro luc| va loc)|thay dau va loc dau)\b/,
+        /\b(nhot|dau dong co|engine oil|oil)\b/,
+        /\b(loc|filter|phanh|brake|hop so|transmission|cau|gear|tro luc)\b/,
+      ],
+      [
+        "oil_filter",
+        /\b(loc dau|loc nhot|oil filter)\b/,
+        /\b(loc dau|loc nhot|oil filter|oil-filter)\b/,
+      ],
+      [
+        "engine_air_filter",
+        /\b(loc gio|loc khi|air filter)\b/,
+        /\b(loc gio|loc khi|air filter|air-filter)\b/,
+        /\b(cabin|dieu hoa|dieu ho[a]?|air con)\b/,
+      ],
+      [
+        "cabin_filter",
+        /\b(loc cabin|loc dieu hoa|loc gio dieu hoa|cabin filter)\b/,
+        /\b(loc cabin|loc dieu hoa|loc gio dieu hoa|cabin)\b/,
+      ],
+      [
+        "brake_pads",
+        /\b(ma phanh|bo thang|bo phanh|kiem tra phanh|brake pads?)\b/,
+        /\b(ma phanh|bo thang|brake pads?|brake-pad)\b/,
+      ],
+      [
+        "brake_fluid",
+        /\b(dau phanh|dau thang|kiem tra phanh|brake fluid)\b/,
+        /\b(dau phanh|dau thang|brake fluid|brake-fluid)\b/,
+      ],
+      [
+        "brake_discs",
+        /\b(dia phanh|dia thang|brake discs?|brake rotors?)\b/,
+        /\b(dia phanh|dia thang|brake discs?|brake rotors?)\b/,
+      ],
+      ["coolant", /\b(lam mat|nuoc mat|coolant)\b/, /\b(lam mat|nuoc mat|coolant)\b/],
+      ["spark_plugs", /\b(bugi|spark plugs?)\b/, /\b(bugi|spark plugs?|spark-plug)\b/],
+      [
+        "battery_12v",
+        /\b(ac quy|he thong dien|12v battery)\b/,
+        /\b(ac quy|12v battery|battery 12v|battery-12v)\b/,
+        /\b(cao ap|hv|traction|48v)\b/,
+      ],
+      ["wipers_lights", /\b(gat mua|wipers?)\b/, /\b(gat mua|wipers?)\b/],
+      [
+        "wipers_lights",
+        /\b(den xe|den pha|den hau|bong den|headlights?|tail lights?)\b/,
+        /\b(den pha|den hau|bong den|headlights?|tail lights?)\b/,
+      ],
+      [
+        "tires",
+        /\b(lop xe|vo xe|can chinh thuoc lai|tires?|tyres?)\b/,
+        /\b(lop xe|vo xe|chi can bang|tires?|tyres?)\b/,
+      ],
+      [
+        "fuel_filter",
+        /\b(loc nhien lieu|loc xang|loc diesel|fuel filter)\b/,
+        /\b(loc nhien lieu|loc xang|loc diesel|fuel filter)\b/,
+      ],
+      [
+        "transmission_fluid",
+        /\b(dau hop so|transmission fluid)\b/,
+        /\b(dau hop so|transmission fluid)\b/,
+      ],
+      [
+        "differential_fluid",
+        /\b(dau cau|differential fluid)\b/,
+        /\b(dau cau|differential fluid)\b/,
+      ],
+      ["drive_belt", /\b(day curoa|day dai|drive belt)\b/, /\b(day curoa|day dai|drive belt)\b/],
+      ["timing_belt", /\b(day cam|timing belt)\b/, /\b(day cam|timing belt)\b/],
+      [
+        "ev_hv_harness",
+        /\b(day dan cao ap|day dien cao ap|hv harness)\b/,
+        /\b(day dan cao ap|day dien cao ap|hv harness|hv-harness)\b/,
+      ],
+      [
+        "air_conditioning",
+        /\b(dieu hoa|air conditioning)\b/,
+        /\b(gas lanh|moi chat lanh|refrigerant)\b/,
+      ],
+      [
+        null,
+        /\b(rua xe|ve sinh khoang may|car wash)\b/,
+        /\b(dung dich rua|nuoc rua xe|chat tay rua|car shampoo|engine cleaner)\b/,
+      ],
+    ];
+    let related = [];
+    const partLabel = (p) =>
+      `${p.name} [${p.sku || "#" + p.id}] · ${money(p.unitPrice)} · tồn ${p.quantity}`;
+    const rulesForTask = () => {
+      const task = normalize(field("quoteTask").value);
+      return materialRules.filter(([code, job]) => {
+        const scope =
+          code === "engine_oil"
+            ? task.replace(/\b(loc (dau|nhot)( dong co)?|oil filter)\b/g, "")
+            : code === "engine_air_filter"
+              ? task.replace(/\b(loc gio dieu hoa|loc dieu hoa|loc cabin|cabin filter)\b/g, "")
+              : task;
+        return job.test(scope);
+      });
+    };
     function renderParts() {
-      const selected = field("quotePart").value;
-      const query = normalize(field("quotePartSearch").value).trim();
-      const words = normalize(field("quoteTask").value)
-        .split(/\s+/)
-        .filter(
-          (word) =>
-            word.length > 2 &&
-            !["thay", "kiem", "tra", "dinh", "ky", "change", "check", "replace"].includes(word),
-        );
-      const ranked = stock
-        .filter((p) => normalize(p.name + " " + p.sku).includes(query))
-        .map((p) => ({ p, score: words.filter((w) => normalize(p.name).includes(w)).length }))
-        .sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name, "vi"));
-      field("quotePart").innerHTML =
-        '<option value="">Không dùng vật tư</option>' +
-        ranked
-          .map(
-            ({ p, score }) =>
-              `<option value="${p.id}" ${fitment(p) === "mismatch" ? "disabled" : ""}>${score ? "Gợi ý · " : ""}${esc(p.name)}${p.sku ? ` [${esc(p.sku)}]` : ""} · ${money(p.unitPrice)} · tồn ${p.quantity}${fitment(p) === "mismatch" ? " · không khớp hồ sơ xe" : ""}</option>`,
-          )
-          .join("");
-      // Giu ma da chon khi doi tu khoa; khong tu dong doi vat tu cua nguoi dung.
-      if (selected && !ranked.some(({ p }) => String(p.id) === selected)) {
-        const p = stock.find((p) => String(p.id) === selected);
-        if (p) field("quotePart").add(new Option(p.name + " · đang chọn", p.id));
-      }
-      field("quotePart").value = selected;
+      const rules = rulesForTask();
+      const task = normalize(field("quoteTask").value)
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      related = stock
+        .filter((p) => {
+          const text = normalize(p.name + " " + (p.sku || ""));
+          const name = normalize(p.name)
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+          // Công việc khác vẫn dùng được phụ tùng mới khi ghi rõ tên phụ tùng.
+          const namedMaterial =
+            !rules.length && name.split(" ").length >= 2 && ` ${task} `.includes(` ${name} `);
+          return (
+            fitment(p) !== "mismatch" &&
+            (namedMaterial ||
+              rules.some(([, , material, exclude]) => material.test(text) && !exclude?.test(text)))
+          );
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+      field("quotePartOptions").innerHTML = related
+        .map((p) => `<option value="${esc(partLabel(p))}"></option>`)
+        .join("");
+      const selected = related.find((p) => String(p.id) === field("quotePart").value);
+      field("quotePart").value = selected?.id || "";
+      field("quotePartSearch").value = selected ? partLabel(selected) : "";
+      const references = parts.filter((p) => rules.some(([code]) => code === p.code));
+      field("quoteComponentHelp").textContent = references.length
+        ? references.map((p) => `${p.name}: ${p.materials || ""}. ${p.caution || ""}`).join("\n")
+        : "Chọn công việc để xem lưu ý tương ứng. Đây là thông tin tham khảo kỹ thuật, không thay đổi công việc hay tiền công.";
       updatePartHelp();
     }
     function updatePartHelp() {
       const p = stock.find((p) => p.id === Number(field("quotePart").value));
       field("quotePartHelp").textContent = p
         ? `${p.sku || "Chưa có mã SKU"} · Tồn kho ${p.quantity}. ${fitment(p) === "match" ? "Khớp cấu hình hồ sơ; đối chiếu VIN trước khi chốt." : "Chưa xác nhận tương thích theo VIN; cần kiểm tra trước khi chốt."}`
-        : "Có thể để Không dùng vật tư cho công việc kiểm tra. Danh sách ưu tiên tên liên quan, cần chọn đúng mã thực tế.";
+        : !field("quoteTask").value.trim()
+          ? "Chọn công việc trước để tìm vật tư liên quan."
+          : related.length
+            ? "Chỉ hiển thị vật tư liên quan đến công việc. Chọn một kết quả trong ô; để trống nếu không dùng vật tư."
+            : "Chưa có vật tư phù hợp với công việc và hồ sơ xe. Với công việc khác, ghi rõ tên phụ tùng trong nội dung; để trống ô vật tư nếu chỉ tính tiền công.";
     }
     field("quoteJobSelect").onchange = () => {
       const job = wages.find((w) => w.id === Number(field("quoteJobSelect").value));
@@ -637,17 +758,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderParts();
       if (!job) field("quoteTask").focus();
     };
-    field("quotePartSearch").oninput = renderParts;
-    field("quoteTask").onchange = renderParts;
-    field("quotePart").onchange = updatePartHelp;
-    d.querySelector("#quoteComponent").onchange = (e) => {
-      const part = parts.find((p) => p.code === e.target.value);
-      d.querySelector("#quoteTask").value = part ? "Kiểm tra " + part.name : "";
-      d.querySelector("#quoteComponentHelp").textContent = part
-        ? "Vật tư liên quan: " + part.materials + " · " + part.caution
-        : "";
-      renderParts();
+    field("quotePartSearch").oninput = () => {
+      const selected = related.find((p) => partLabel(p) === field("quotePartSearch").value);
+      field("quotePart").value = selected?.id || "";
+      updatePartHelp();
     };
+    field("quoteTask").oninput = renderParts;
     const renderLines = () => {
       d.querySelector("#quoteLines").innerHTML = lines.length
         ? `<ol class="quote-line-list">${lines.map((r, i) => `<li><div class="quote-line-heading"><strong>${esc(r.taskName)}</strong><button type="button" class="btn-icon" data-remove="${i}" aria-label="Xóa hạng mục ${esc(r.taskName)}">×</button></div><small>${esc(r.partName)}${r.missing ? " · không còn trong kho" : ""}</small><div class="quote-line-fields"><label>SL<input data-line-quantity="${i}" aria-label="Số lượng ${esc(r.taskName)}" type="number" min="1" max="100000" value="${r.quantity}" required></label><label>Tiền công (đ)<input data-line-labor="${i}" aria-label="Tiền công ${esc(r.taskName)}" type="number" min="0" max="999999999999" step="0.01" value="${r.laborPrice}" required></label><strong>${money(r.partPrice * r.quantity + r.laborPrice)}</strong></div></li>`).join("")}</ol>`
@@ -689,6 +805,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (part && fitment(part) === "mismatch") {
         d.querySelector(".care-error").textContent =
           "Mã vật tư không khớp cấu hình hồ sơ xe. Chọn mã phù hợp.";
+        return;
+      }
+      if (field("quotePartSearch").value.trim() && !part) {
+        d.querySelector(".care-error").textContent =
+          "Chọn một vật tư trong kết quả tìm kiếm hoặc xóa ô vật tư nếu không dùng.";
+        field("quotePartSearch").focus();
         return;
       }
       lines.push({
@@ -791,7 +913,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (action === "assignment")
       return dialog(
         "Phân công kiểm tra kỹ",
-        `<p class="workflow-intro">${esc(v.licensePlate)} · ${esc(v.concern)}</p><label class="form-group">Kỹ thuật viên<select name="mechanicId" required>${mechanicOptions(v.mechanicId)}</select></label><p class="field-help">Chỉ hiển thị thợ đang làm việc có tài khoản hoạt động. Số phiếu giúp bạn cân đối phân công.</p>`,
+        `<p class="workflow-intro">${esc(Garage.formatLicensePlate(v.licensePlate))} · ${esc(v.concern)}</p><label class="form-group">Kỹ thuật viên<select name="mechanicId" required>${mechanicOptions(v.mechanicId)}</select></label><p class="field-help">Chỉ hiển thị thợ đang làm việc có tài khoản hoạt động. Số phiếu giúp bạn cân đối phân công.</p>`,
         (f) =>
           Garage.request("/service/visits/" + v.id + "/assignment", {
             method: "PUT",
@@ -822,7 +944,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (action === "decision" && quote)
       return dialog(
         btn.dataset.approved === "true" ? "Xác nhận báo giá" : "Yêu cầu điều chỉnh",
-        `<div class="workflow-context"><strong>${esc(quoteVisit.licensePlate)} · Báo giá ${quote.stage === "final" ? "chính thức" : "sơ bộ"} · phiên bản ${quote.revision}</strong><p>${quote.stage === "final" ? "Đồng ý báo giá này cho phép garage tạo phiếu sửa theo đúng hạng mục bên dưới." : "Đồng ý phạm vi sơ bộ để tiếp tục kiểm tra kỹ. Báo giá chính thức sẽ được gửi xác nhận riêng."}</p></div>${quoteTable(quote)}<label class="form-group">${advisor ? "Cách liên hệ & nội dung khách đã xác nhận" : "Ghi chú cho garage"}<textarea name="note" rows="3" maxlength="2000" placeholder="${advisor ? "Ví dụ: Khách xác nhận qua điện thoại lúc…; đồng ý các hạng mục và tổng tiền trên." : "Nội dung cần trao đổi thêm (tùy chọn)"}" ${advisor ? 'required minlength="10"' : ""}></textarea></label>`,
+        `<div class="workflow-context"><strong>${esc(Garage.formatLicensePlate(quoteVisit.licensePlate))} · Báo giá ${quote.stage === "final" ? "chính thức" : "sơ bộ"} · phiên bản ${quote.revision}</strong><p>${quote.stage === "final" ? "Đồng ý báo giá này cho phép garage tạo phiếu sửa theo đúng hạng mục bên dưới." : "Đồng ý phạm vi sơ bộ để tiếp tục kiểm tra kỹ. Báo giá chính thức sẽ được gửi xác nhận riêng."}</p></div>${quoteTable(quote)}<label class="form-group">${advisor ? "Cách liên hệ & nội dung khách đã xác nhận" : "Ghi chú cho garage"}<textarea name="note" rows="3" maxlength="2000" placeholder="${advisor ? "Ví dụ: Khách xác nhận qua điện thoại lúc…; đồng ý các hạng mục và tổng tiền trên." : "Nội dung cần trao đổi thêm (tùy chọn)"}" ${advisor ? 'required minlength="10"' : ""}></textarea></label>`,
         (f) =>
           Garage.request("/service/quotes/" + btn.dataset.id + "/decision", {
             method: "POST",
@@ -843,7 +965,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     if (action === "convert" && quote)
       return dialog(
-        "Tạo phiếu & Giao thợ · " + quoteVisit.licensePlate,
+        "Tạo phiếu & Giao thợ · " + Garage.formatLicensePlate(quoteVisit.licensePlate),
         `<p class="workflow-intro">Báo giá chính thức phiên bản ${quote.revision} đã được khách duyệt. Bạn chỉ cần kiểm tra lại và giao thợ; không phải nhập lại hạng mục.</p>${quoteTable(quote)}<label class="form-group">Kỹ thuật viên phụ trách<select name="mechanicId" required>${mechanicOptions(quoteVisit.mechanicId)}</select></label><p class="field-help">${mechanics.length ? "Ưu tiên thợ đã kiểm tra xe. Tạo phiếu sẽ xuất kho theo báo giá; hệ thống kiểm tra lại tồn kho, giá và cấu hình xe trước khi lưu." : "Chưa có thợ đủ điều kiện. Cấp tài khoản hoạt động cho kỹ thuật viên trước khi giao việc."}</p>`,
         (f) =>
           Garage.request("/service/quotes/" + btn.dataset.id + "/convert", {

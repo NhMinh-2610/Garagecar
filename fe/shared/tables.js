@@ -5,7 +5,8 @@
   function refresh(table) {
     const state = states.get(table);
     if (!state || !table.isConnected) return;
-    const rows = [...(table.tBodies[0]?.rows || [])].filter(
+    const allRows = [...(table.tBodies[0]?.rows || [])];
+    const rows = allRows.filter(
       (row) =>
         !(row.cells.length === 1 && row.cells[0].colSpan > 1) &&
         (!row.hidden || row.hasAttribute("data-page-hidden")),
@@ -18,6 +19,20 @@
       const hidden = index < start || index >= start + size;
       row.hidden = hidden;
       row.toggleAttribute("data-page-hidden", hidden);
+    });
+    let parent = null;
+    allRows.forEach((row) => {
+      if (!(row.cells.length === 1 && row.cells[0].colSpan > 1)) {
+        parent = row;
+      } else if (row.matches('tr[id^="details-"],tr[id^="vehicle-history-"]')) {
+        if (parent?.hidden) {
+          if (!row.hidden) row.setAttribute("data-detail-page-hidden", "");
+          row.hidden = true;
+        } else if (row.hasAttribute("data-detail-page-hidden")) {
+          row.removeAttribute("data-detail-page-hidden");
+          row.hidden = false;
+        }
+      }
     });
     state.label.textContent = rows.length
       ? `${start + 1}–${Math.min(start + size, rows.length)} / ${rows.length} bản ghi`
