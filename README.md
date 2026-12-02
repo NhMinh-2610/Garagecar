@@ -31,6 +31,8 @@ Giao diện dùng chung bố cục, điều hướng theo nhóm công việc, b�
 
 ## Chạy nhanh trên Windows
 
+**Đưa lên Railway:** xem [hướng dẫn Railway](docs/railway.md). Cấu hình riêng đã có cho web/API chung HTTPS, PostgreSQL và bộ demo 5 vai trò dùng mật khẩu riêng.
+
 **Demo bằng Docker Desktop:** bật Docker Engine rồi chạy lệnh sau tại thư mục gốc; script build, chờ dịch vụ sẵn sàng và tạo dữ liệu mẫu:
 
 ```powershell

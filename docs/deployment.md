@@ -1,4 +1,6 @@
-﻿# Docker và demo trên Windows
+# Docker và demo trên Windows
+
+Để triển khai trực tuyến và dùng trên điện thoại ngoài mạng LAN, xem [triển khai Railway](railway.md).
 
 Phương án demo: **Docker Desktop → PostgreSQL + FastAPI + Nginx**, truy cập chung tại `http://localhost:3000`. Không cần chạy Uvicorn hoặc PostgreSQL trên máy cho bộ Docker này. Node.js chỉ dùng để kiểm thử frontend.
 

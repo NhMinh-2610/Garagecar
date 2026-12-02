@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from datetime import date
 from urllib.error import HTTPError, URLError
@@ -121,7 +122,7 @@ def main():
                     "/api/auth/login",
                     body={
                         "email": f"{role}.demo@autopro.com",
-                        "password": "Demo123456!",
+                        "password": os.environ.get("DEMO_PASSWORD", "Demo123456!"),
                     },
                 )
                 token = login["data"]["token"]

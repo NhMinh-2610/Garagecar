@@ -146,7 +146,7 @@ async def reject_collisions(db):
             )
 
 
-async def seed_demo(db, on: date | None = None):
+async def seed_demo(db, on: date | None = None, *, password: str = DEMO_PASSWORD):
     """Create linked demo scenarios once, preserving every pre-existing row.
 
     PostgreSQL advisory lock serializes concurrent seed invocations. An existing
@@ -168,7 +168,7 @@ async def seed_demo(db, on: date | None = None):
             User,
             username=f"demo_{role}",
             email=demo_email(role),
-            password=hash_password(DEMO_PASSWORD),
+            password=hash_password(password),
             fullName=name,
             role=role,
             isActive=True,

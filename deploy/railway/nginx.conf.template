@@ -1,0 +1,77 @@
+worker_processes 1;
+pid __WORKDIR__/nginx.pid;
+error_log /dev/stderr warn;
+
+events { worker_connections 512; }
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    client_body_temp_path __WORKDIR__/client;
+    proxy_temp_path __WORKDIR__/proxy;
+    fastcgi_temp_path __WORKDIR__/fastcgi;
+    uwsgi_temp_path __WORKDIR__/uwsgi;
+    scgi_temp_path __WORKDIR__/scgi;
+
+    map __CLIENT_IP__ $garage_client_ip {
+        "" $remote_addr;
+        default __CLIENT_IP__;
+    }
+    map $http_x_forwarded_proto $garage_proto {
+        default $scheme;
+        https https;
+    }
+    map "$request_method:$uri" $garage_public_key {
+        default "";
+        ~^POST:/api/(auth/register|bookings)/?$ "$garage_client_ip:$uri";
+    }
+    limit_req_zone $garage_public_key zone=garage_public:10m rate=10r/m;
+
+    server {
+        listen __PORT__;
+        listen [::]:__PORT__;
+        root /fe;
+        index index.html;
+        client_max_body_size 6m;
+        server_tokens off;
+        absolute_redirect off;
+        add_header Cache-Control "no-cache";
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_types text/css application/javascript application/json image/svg+xml application/manifest+json;
+        limit_req_status 429;
+        error_page 429 = @public_rate_limited;
+        location @public_rate_limited {
+            default_type application/json;
+            add_header Retry-After 60 always;
+            return 429 '{"success":false,"data":null,"message":"Too many requests. Please try again later."}';
+        }
+        location = /hr { return 302 /admin/; }
+        location = /hr/ { return 302 /admin/; }
+        location = /hr/index.html { return 302 /admin/; }
+        location = /static/hr/index.html { return 302 /admin/; }
+        location /api/ {
+            limit_req zone=garage_public burst=10 nodelay;
+            proxy_pass http://127.0.0.1:__UPSTREAM_PORT__/api/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $garage_client_ip;
+            proxy_set_header X-Forwarded-For $garage_client_ip;
+            proxy_set_header X-Forwarded-Proto $garage_proto;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 120s;
+            add_header Cache-Control "no-store" always;
+        }
+        location /static/ {
+            alias /fe/;
+            add_header Cache-Control "no-cache";
+        }
+        location = /service-worker.js {
+            add_header Cache-Control "no-cache";
+            add_header Service-Worker-Allowed "/";
+            try_files $uri =404;
+        }
+        location / { try_files $uri $uri/ =404; }
+    }
+}

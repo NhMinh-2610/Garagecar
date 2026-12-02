@@ -1,0 +1,41 @@
+# Disposable local rehearsal. Never point this stack at the existing demo DB.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: railway_test
+      POSTGRES_PASSWORD: local_railway_test_only
+      POSTGRES_DB: railway_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U railway_test -d railway_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    image: garagecar-railway-check
+    command: ["sh", "-c", "python railway_prepare.py && exec python /deployment/start.py"]
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgresql://railway_test:local_railway_test_only@db:5432/railway_test
+      JWT_SECRET: local-railway-test-only-secret-not-for-production
+      SEED_DEMO: "true"
+      DEMO_PASSWORD: RailwayLocalTest2026!
+    ports:
+      - "127.0.0.1:3100:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/ready', timeout=3)",
+        ]
+      interval: 3s
+      timeout: 4s
+      start_period: 45s
+      retries: 30
