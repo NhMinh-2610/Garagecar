@@ -5,3 +5,4 @@ tmp/
 package-lock.json
 be/data/
 docs/research/
+fe/shared/vendor/

@@ -4,10 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AutoPro · Khách hàng</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
     <link rel="stylesheet" href="../shared/ui.css" />
     <link rel="stylesheet" href="../shared/workspace.css" />
     <link rel="stylesheet" href="../shared/records.css" />
@@ -18,6 +14,7 @@
     <script src="../shared/portal.js" defer></script>
     <script src="../shared/workspace.js" defer></script>
     <script src="../shared/tables.js" defer></script>
+    <script src="../shared/presentation.js" defer></script>
     <script src="../shared/session.js" defer></script>
     <script src="js/workspace.js" defer></script>
     <script src="../shared/booking.js" defer></script>
@@ -40,16 +37,24 @@
       <p class="nav-caption">DÀNH CHO KHÁCH HÀNG</p>
       <nav aria-label="Menu khách hàng">
         <button class="nav-item" data-target="dashboard-section">
-          <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>Tổng quan
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#grid"></use></svg
+          >Tổng quan
         </button>
         <button class="nav-item" data-target="vehicles-section">
-          <i class="fa-solid fa-car" aria-hidden="true"></i>Xe của tôi
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#car"></use></svg
+          >Xe của tôi
         </button>
         <button class="nav-item" data-target="repairs-section">
-          <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>Sửa chữa & Chi phí
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#tool"></use></svg
+          >Sửa chữa & Chi phí
         </button>
         <button class="nav-item" data-target="booking-section">
-          <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>Đặt lịch dịch vụ
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#calendar"></use></svg
+          >Đặt lịch dịch vụ
         </button>
 
         <button class="nav-item" data-title="Nhắn garage" data-target="messages-section">
@@ -64,7 +69,9 @@
           <small>Tài khoản cá nhân</small>
         </div>
         <button id="logoutBtn" class="btn-icon" aria-label="Đăng xuất">
-          <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#logout"></use>
+          </svg>
         </button>
       </div>
     </aside>
@@ -76,7 +83,9 @@
           aria-controls="sidebar"
           aria-expanded="false"
         >
-          ☰</button
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#menu"></use>
+          </svg></button
         ><span id="pageTitle">Tổng quan</span
         ><span class="sync-label">Dữ liệu từ garage · tự làm mới</span
         ><button id="refreshData" class="btn btn-sm">Làm mới</button>
@@ -85,7 +94,7 @@
         <p id="loadError" class="inline-message error" role="alert" hidden></p>
         <section id="service-section"><div id="serviceWorkspace"></div></section>
         <section id="maintenance-section"><div id="maintenanceWorkspace"></div></section>
-        <section id="dashboard-section" class="active-section">
+        <section id="dashboard-section" class="active-section customer-dashboard">
           <div class="section-heading">
             <div>
               <p class="eyebrow">KHÁCH HÀNG / TỔNG QUAN</p>

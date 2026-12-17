@@ -53,6 +53,10 @@
         : "Chưa có doanh thu trong kỳ này.";
       byId("revenueChart").hidden = !rows.length || typeof Chart === "undefined";
       if (rows.length && typeof Chart !== "undefined") {
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.color = getComputedStyle(document.documentElement)
+          .getPropertyValue("--color-muted")
+          .trim();
         chart = new Chart(byId("revenueChart"), {
           type: "bar",
           data: {
@@ -60,13 +64,16 @@
             datasets: [
               {
                 data: rows.map((r) => r.revenue),
-                backgroundColor: "#0e746e",
+                backgroundColor: getComputedStyle(document.documentElement)
+                  .getPropertyValue("--color-brand")
+                  .trim(),
                 borderRadius: 6,
                 maxBarThickness: 56,
               },
             ],
           },
           options: {
+            animation: false,
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
@@ -79,7 +86,11 @@
                 ticks: {
                   callback: (value) => compactNumberFormatter.format(value),
                 },
-                grid: { color: "#edf0f6" },
+                grid: {
+                  color: getComputedStyle(document.documentElement)
+                    .getPropertyValue("--color-border")
+                    .trim(),
+                },
               },
               x: { grid: { display: false } },
             },

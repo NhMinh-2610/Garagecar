@@ -1,5 +1,5 @@
 /* Tăng CACHE khi đổi danh sách tệp. Chỉ cache tài nguyên tĩnh, luôn bỏ qua API và token. */
-const CACHE = "autopro-public-shell-v16";
+const CACHE = "autopro-public-shell-v18";
 const FILES = [
   "/static/shared/forms.js",
   "/static/shared/finance.js",
@@ -11,6 +11,13 @@ const FILES = [
   "/static/script.js",
   "/static/shared/workspace.js",
   "/static/shared/tables.js",
+  "/static/shared/presentation.js",
+  "/static/shared/fonts/be-vietnam-pro-400.ttf",
+  "/static/shared/fonts/be-vietnam-pro-500.ttf",
+  "/static/shared/fonts/be-vietnam-pro-600.ttf",
+  "/static/shared/fonts/be-vietnam-pro-700.ttf",
+  "/static/shared/fonts/be-vietnam-pro-800.ttf",
+  "/static/shared/vendor/chart.umd.min.js",
   "/static/shared/records.css",
   "/static/demo/maintenance.html",
   "/static/shared/messaging.js",

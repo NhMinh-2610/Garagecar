@@ -4,28 +4,28 @@
 .workspace-shell #sidebar > .install-pwa {
   flex-shrink: 0;
   width: 100%;
-  margin-block: 8px;
+  margin-block: var(--space-2);
 }
 .record-pager {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
-  padding-top: 16px;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
 }
 .record-pager-label {
   margin-right: auto;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 #stockImportDialog {
-  padding: 24px;
+  padding: var(--space-6);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
 }
 #stockImportDialog::backdrop {
-  background: #0c163780;
+  background: var(--color-overlay);
   backdrop-filter: blur(3px);
 }
 #stockImportDialog form {
@@ -36,11 +36,11 @@
 }
 @media (max-width: 600px) {
   .record-pager {
-    gap: 6px;
+    gap: var(--space-2);
   }
   #stockImportDialog {
     width: calc(100vw - 32px);
-    padding: 20px;
+    padding: var(--space-5);
   }
 }
 @media print {

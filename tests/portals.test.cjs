@@ -749,6 +749,9 @@ async function portal(role, overrides = {}, options = {}) {
   for (const script of w.document.querySelectorAll("script[src]")) {
     if (/^https?:/.test(script.src) && new URL(script.src).origin !== w.location.origin) continue;
     const src = script.getAttribute("src").split("?")[0];
+    // Third-party canvas rendering is covered by Playwright. jsdom has no canvas context;
+    // keep the same boundary used when this vendor library was loaded from the CDN.
+    if (src.endsWith("/shared/vendor/chart.umd.min.js")) continue;
     const file = src.startsWith("/static/")
       ? path.join(root, "fe", src.slice(8))
       : path.resolve(dir, src);

@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.head.append(link);
     const meta = document.createElement("meta");
     meta.name = "theme-color";
-    meta.content = "#142f40";
+    meta.content = "#111c2d";
     document.head.append(meta);
   }
   const status = document.createElement("div");
@@ -38,7 +38,13 @@ document.addEventListener("DOMContentLoaded", () => {
   button.type = "button";
   const sidebarFooter = document.querySelector("#sidebar .sidebar-footer");
   if (sidebarFooter) sidebarFooter.before(button);
-  else (document.querySelector("header") || document.body).append(button);
+  else
+    (
+      document.querySelector(".public-nav") ||
+      document.querySelector(".auth-page .public-footer") ||
+      document.querySelector("header") ||
+      document.body
+    ).append(button);
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     installEvent = event;

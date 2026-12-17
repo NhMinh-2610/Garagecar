@@ -3,20 +3,28 @@
   margin-left: auto;
 }
 .finance-notifications summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  list-style: none;
   cursor: pointer;
-  padding: 10px 14px;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-color, var(--color-border));
+  border-radius: var(--radius-sm);
   white-space: nowrap;
+}
+.finance-notifications summary::-webkit-details-marker {
+  display: none;
 }
 #financeActionCount {
   display: inline-block;
   min-width: 24px;
   text-align: center;
-  border-radius: 12px;
-  background: var(--primary-color, #0f766e);
-  color: white;
-  margin-left: 6px;
+  border-radius: var(--radius-card);
+  background: var(--primary-color, var(--color-brand));
+  color: var(--color-on-brand);
+  margin-left: 0;
 }
 .finance-notification-panel {
   position: absolute;
@@ -24,39 +32,39 @@
   top: calc(100% + 8px);
   z-index: 100;
   width: min(360px, calc(100vw - 32px));
-  padding: 18px;
-  background: var(--card-bg, white);
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 12px 32px #0f172a26;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
 }
 .finance-notification-panel .btn {
   display: flex;
   width: 100%;
   justify-content: space-between;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
 }
 .finance-notification-panel p,
 .finance-notification-panel small {
-  color: #64748b;
-  font-size: 13px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 #finance-section .metrics {
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
   align-items: stretch;
 }
 #finance-section .metric {
-  padding: 20px;
+  padding: var(--space-5);
   min-height: 116px;
   display: flex;
   flex-direction: column;
 }
 #finance-section .metric strong {
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: clamp(var(--text-xl), 2vw, var(--text-3xl));
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
-  margin: 8px 0;
+  margin: var(--space-2) 0;
   overflow-wrap: anywhere;
 }
 #finance-section .metric small {
@@ -66,16 +74,16 @@
   display: grid;
   grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2fr);
   align-items: center;
-  gap: 12px 24px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-5);
 }
 .finance-overview .card-heading {
   margin: 0;
 }
 .finance-overview .card-heading h3 {
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   margin: 0;
 }
 .finance-overview #financePeriod {
@@ -85,27 +93,27 @@
 .finance-overview .care-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: var(--space-6);
   margin: 0;
 }
 .finance-overview .care-summary > div {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  border-left: 1px solid #e2e8f0;
-  padding-left: 24px;
+  gap: var(--space-2);
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-6);
 }
 .finance-overview strong {
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .finance-overview .care-summary span,
 #financeOps-section td small {
-  color: #64748b;
+  color: var(--color-muted);
   display: block;
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 .finance-overview > .field-help,
 .finance-overview > .inline-message {
@@ -114,49 +122,49 @@
 }
 #finance-section .finance-layout {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  gap: 20px;
+  gap: var(--space-5);
   align-items: stretch;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 #finance-section .finance-layout > .card {
   display: flex;
   flex-direction: column;
   min-width: 0;
   margin: 0;
-  padding: 24px;
+  padding: var(--space-6);
 }
 #finance-section .finance-entry > .form-group {
-  margin: 20px 0 0;
+  margin: var(--space-5) 0 0;
 }
 #finance-section .payment-controls {
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin: 18px 0;
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
 }
 #finance-section .payment-controls .form-group {
   margin: 0;
 }
 #finance-section .payment-controls .field-help {
-  margin: -8px 0 0;
+  margin: calc(-1 * var(--space-2)) 0 0;
 }
 #finance-section .finance-selection-summary {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 18px;
-  padding: 16px 18px;
-  background: var(--color-brand-soft, #eef7f5);
-  border-radius: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-brand-soft, var(--color-brand-soft));
+  border-radius: var(--radius-sm);
 }
 .finance-selection-summary > span,
 .finance-selection-summary > small {
-  color: var(--text-muted, #64748b);
-  font-size: 12px;
+  color: var(--text-muted, var(--color-muted));
+  font-size: var(--text-xs);
 }
 .finance-selection-summary > strong {
-  color: var(--primary-color, #0f766e);
-  font-size: 26px;
-  line-height: 1.3;
+  color: var(--primary-color, var(--color-brand));
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -164,8 +172,8 @@
   margin-top: auto;
 }
 #finance-section .invoice-header {
-  padding-bottom: 16px;
-  margin-bottom: 4px;
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-1);
 }
 #finance-section .invoice-details {
   flex: 1;
@@ -179,19 +187,19 @@
   text-align: center;
 }
 #finance-section .invoice-total {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 #finance-section .invoice-total strong:last-child {
-  font-size: 20px;
-  color: var(--primary-color, #0f766e);
+  font-size: var(--text-xl);
+  color: var(--primary-color, var(--color-brand));
 }
 #finance-section .invoice-actions {
   align-items: center;
-  padding-top: 16px;
-  margin-top: 20px;
+  padding-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 #finance-section .invoice-actions .btn {
-  min-height: 42px;
+  min-height: 44px;
   white-space: nowrap;
 }
 #finance-section #paymentSearch {
@@ -213,38 +221,57 @@
 #financeOps-section .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 #financeOps-section .operations-filter label {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 #financeOps-section .care-pagination {
   justify-content: space-between;
 }
 @media (max-width: 640px) {
+  .finance-notifications summary {
+    position: relative;
+    width: 44px;
+    padding: var(--space-3);
+    justify-content: center;
+  }
+  .finance-notification-label {
+    display: none;
+  }
+  #financeActionCount {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    line-height: 20px;
+    font-size: var(--text-xs);
+    border-radius: var(--radius-pill);
+  }
   #finance-section .metric {
     min-height: 96px;
-    padding: 16px;
+    padding: var(--space-4);
   }
   #finance-section .metric strong {
-    font-size: 21px;
+    font-size: var(--text-xl);
   }
   #finance-section .finance-overview {
     grid-template-columns: minmax(0, 1fr);
-    padding: 18px;
-    gap: 14px;
+    padding: var(--space-5);
+    gap: var(--space-4);
   }
   .finance-overview .care-summary {
-    gap: 16px;
+    gap: var(--space-4);
   }
   .finance-overview .care-summary > div {
     border: 0;
     padding-left: 0;
   }
   #finance-section .finance-layout > .card {
-    padding: 18px;
+    padding: var(--space-5);
   }
   #finance-section .invoice-actions {
     display: grid;
@@ -258,7 +285,7 @@
   }
   #financeOps-section .section-heading {
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--space-3);
   }
 }
 @media print {

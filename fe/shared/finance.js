@@ -49,7 +49,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </div>
                 <div id="financeSelectionSummary" class="finance-selection-summary" aria-live="polite"></div>
                 <div class="notice finance-payment-note">
-                  <i class="fa-solid fa-circle-info"> </i> Chỉ xác nhận sau khi garage đã nhận đủ
+                  <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/shared/icons.svg#info"></use></svg> Chỉ xác nhận sau khi garage đã nhận đủ
                   tiền. Phiếu đã thu được khóa chỉnh sửa.
                 </div>
               </div>
@@ -391,7 +391,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   const notification = document.createElement("details");
   notification.className = "finance-notifications";
-  notification.innerHTML = `<summary>Thu chi <span id="financeActionCount" role="status">—</span></summary><div class="finance-notification-panel"><strong>Việc tài chính cần xử lý</strong><p>Cập nhật từ hệ thống, tối đa mỗi 20 giây khi trang đang mở.</p><button class="btn" data-finance-go="collect">Sẵn sàng thu: <b id="financeReadyCount">—</b></button><p>Chờ nghiệm thu: <b id="financeQcCount">—</b></p><button class="btn" data-finance-go="submitted">Chi chờ duyệt: <b id="financeSubmittedCount">—</b></button><button class="btn" data-finance-go="approved">Đã duyệt chờ chi: <b id="financeApprovedCount">—</b></button><small id="financeNotificationStatus" role="status">Đang tải…</small></div>`;
+  notification.innerHTML = `<summary aria-label="Việc tài chính cần xử lý"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/shared/icons.svg#wallet"></use></svg><span class="finance-notification-label">Thu chi</span><span id="financeActionCount" role="status">—</span></summary><div class="finance-notification-panel"><strong>Việc tài chính cần xử lý</strong><p>Cập nhật từ hệ thống, tối đa mỗi 20 giây khi trang đang mở.</p><button class="btn" data-finance-go="collect">Sẵn sàng thu: <b id="financeReadyCount">—</b></button><p>Chờ nghiệm thu: <b id="financeQcCount">—</b></p><button class="btn" data-finance-go="submitted">Chi chờ duyệt: <b id="financeSubmittedCount">—</b></button><button class="btn" data-finance-go="approved">Đã duyệt chờ chi: <b id="financeApprovedCount">—</b></button><small id="financeNotificationStatus" role="status">Đang tải…</small></div>`;
   document.querySelector(".topbar").append(notification);
   const overview = document.createElement("div");
   overview.className = "finance-overview card";

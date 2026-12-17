@@ -10,6 +10,12 @@ document.addEventListener("DOMContentLoaded", () => {
     menu.classList.remove("open");
     toggle.setAttribute("aria-expanded", "false");
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu.classList.contains("open")) return;
+    menu.classList.remove("open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
   document.querySelectorAll("[data-service]").forEach((button) =>
     button.addEventListener("click", () => {
       document.getElementById("bookingService").value = button.dataset.service;

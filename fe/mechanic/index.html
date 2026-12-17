@@ -4,10 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AutoPro · Kỹ thuật viên</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
     <link rel="stylesheet" href="../shared/ui.css" />
     <link rel="stylesheet" href="../shared/workspace.css" />
     <link rel="stylesheet" href="../shared/records.css" />
@@ -18,6 +14,7 @@
     <script src="../shared/portal.js" defer></script>
     <script src="../shared/workspace.js" defer></script>
     <script src="../shared/tables.js" defer></script>
+    <script src="../shared/presentation.js" defer></script>
     <script src="../shared/session.js" defer></script>
     <script src="js/tasks.js" defer></script>
     <script src="js/inventory.js" defer></script>
@@ -37,9 +34,13 @@
       <p class="nav-caption">DÀNH CHO KỸ THUẬT VIÊN</p>
       <nav aria-label="Menu kỹ thuật viên">
         <button class="nav-item" data-target="tasks-section">
-          <i class="fa-solid fa-list-check" aria-hidden="true"></i>Công việc của tôi</button
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#clipboard"></use></svg
+          >Công việc của tôi</button
         ><button class="nav-item" data-target="inventory-section">
-          <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Tra cứu vật tư</button
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#box"></use></svg
+          >Tra cứu vật tư</button
         ><button class="nav-item" data-target="service-section">Kiểm tra kỹ</button
         ><button class="nav-item" data-target="maintenance-section">Bảo dưỡng & Nhắc hạn</button>
       </nav>
@@ -49,7 +50,9 @@
           <small>Nhân sự garage</small>
         </div>
         <button id="logoutBtn" class="btn-icon" aria-label="Đăng xuất">
-          <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#logout"></use>
+          </svg>
         </button>
       </div>
     </aside>
@@ -61,7 +64,9 @@
           aria-controls="sidebar"
           aria-expanded="false"
         >
-          ☰</button
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="/static/shared/icons.svg#menu"></use>
+          </svg></button
         ><span id="pageTitle">Công việc của tôi</span
         ><span class="sync-label">Dữ liệu từ garage · tự làm mới</span
         ><button id="refreshTasks" class="btn btn-sm">Làm mới</button>
@@ -69,11 +74,11 @@
       <main class="content-body">
         <section id="service-section"><div id="serviceWorkspace"></div></section>
         <section id="maintenance-section"><div id="maintenanceWorkspace"></div></section>
-        <section id="tasks-section" class="active-section">
+        <section id="tasks-section" class="active-section mechanic-workboard">
           <div class="section-heading">
             <div>
               <p class="eyebrow">KỸ THUẬT VIÊN / CÔNG VIỆC</p>
-              <h1>Sẵn sàng cho ca làm việc</h1>
+              <h1>Công việc trong xưởng</h1>
               <p class="section-description">
                 Xử lý phiếu được phân công và cập nhật tiến độ ngay trên từng hạng mục.
               </p>

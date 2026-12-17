@@ -157,7 +157,7 @@
     if (pageTitle) {
       const titleStack = element("div", "workspace-title-stack");
       pageTitle.before(titleStack);
-      titleStack.append(pageTitle);
+      titleStack.append(element("span", "workspace-breadcrumb", "Không gian làm việc"), pageTitle);
     }
     const account = document.getElementById("myAccountButton");
     if (account) {
@@ -564,7 +564,7 @@
       columns.append(attention, shortcuts);
       overview.append(columns);
     }
-    dashboard.querySelector(".section-heading")?.after(overview);
+    dashboard.querySelector(role === "customer" ? ".metrics" : ".section-heading")?.after(overview);
     if (!overview.isConnected) dashboard.prepend(overview);
     const quick = {
       admin: [

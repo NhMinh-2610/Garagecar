@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (button.disabled) return;
     const label = button.textContent;
     button.disabled = true;
+    button.setAttribute("aria-busy", "true");
     button.textContent = "Đang gửi…";
     message.hidden = true;
     try {
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       message.hidden = false;
       button.disabled = false;
+      button.removeAttribute("aria-busy");
       button.textContent = label;
     }
   });

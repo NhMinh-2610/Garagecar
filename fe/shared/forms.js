@@ -39,6 +39,7 @@ Garage.bindDialogForm = (dialog, save, onSaved, { focusError = false } = {}) => 
     event.preventDefault();
     if (submitButton.disabled || !form.reportValidity()) return;
     submitButton.disabled = true;
+    submitButton.setAttribute("aria-busy", "true");
     try {
       const result = await save(form);
       dialog.close();
@@ -48,6 +49,7 @@ Garage.bindDialogForm = (dialog, save, onSaved, { focusError = false } = {}) => 
       if (focusError) errorMessage.focus();
     } finally {
       submitButton.disabled = false;
+      submitButton.removeAttribute("aria-busy");
     }
   };
 };

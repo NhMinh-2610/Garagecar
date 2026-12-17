@@ -117,6 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const submitBtn = loginForm.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
+    submitBtn.setAttribute("aria-busy", "true");
     submitBtn.textContent = "Đang đăng nhập…";
 
     try {
@@ -141,12 +142,14 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         showMessage(result.message || "Đăng nhập thất bại", "error");
         submitBtn.disabled = false;
+        submitBtn.removeAttribute("aria-busy");
         submitBtn.textContent = "Đăng nhập";
       }
     } catch (err) {
       console.error("Login error:", err);
       showMessage("Lỗi kết nối đến server", "error");
       submitBtn.disabled = false;
+      submitBtn.removeAttribute("aria-busy");
       submitBtn.textContent = "Đăng nhập";
     }
   });
@@ -179,6 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const submitBtn = registerForm.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
+    submitBtn.setAttribute("aria-busy", "true");
     submitBtn.textContent = "Đang đăng ký…";
 
     try {
@@ -205,6 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showMessage("Lỗi kết nối đến server", "error");
     } finally {
       submitBtn.disabled = false;
+      submitBtn.removeAttribute("aria-busy");
       submitBtn.textContent = "Tạo tài khoản";
     }
   });

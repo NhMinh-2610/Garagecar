@@ -5,15 +5,22 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AutoPro · Chuyển đến công việc</title>
     <link rel="stylesheet" href="../shared/ui.css" />
+    <link rel="stylesheet" href="../shared/public.css" />
     <script src="../shared/core.js" defer></script>
     <script src="../shared/access.js" defer></script>
     <script src="redirect.js" defer></script>
   </head>
-  <body>
-    <main class="card">
-      <h1>Đang mở không gian công việc của bạn…</h1>
+  <body class="transition-page">
+    <main class="offline-card">
+      <span class="offline-icon" aria-hidden="true"
+        ><svg class="ui-icon" viewBox="0 0 24 24">
+          <use href="/static/shared/icons.svg#tool"></use></svg
+      ></span>
+      <p class="eyebrow">AUTOPRO / KHÔNG GIAN LÀM VIỆC</p>
+      <h1>Đang mở công việc của bạn.</h1>
+      <p>Đưa bạn đến không gian phù hợp với tài khoản và vai trò được cấp.</p>
       <p id="redirectError" role="alert"></p>
-      <a href="/login">Đăng nhập</a>
+      <a class="btn btn-primary" href="/login">Về trang đăng nhập</a>
     </main>
   </body>
 </html>

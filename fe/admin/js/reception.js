@@ -106,19 +106,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       await choices();
       byId("receptionForm").reset();
-      byId("receptionModal").style.display = "block";
+      byId("receptionError").textContent = "";
+      byId("receptionError").hidden = true;
+      byId("receptionModal").showModal();
     } catch (error) {
       showToast(error.message, "error");
     }
   };
-  for (const [button, modal] of [
-    ["closeReceptionModal", "receptionModal"],
-    ["closeEditModal", "editVehicleModal"],
-  ]) {
-    byId(button).onclick = () => {
-      byId(modal).style.display = "none";
-    };
-  }
+  byId("closeReceptionModal").onclick = () => byId("receptionModal").close();
+  byId("closeEditModal").onclick = () => {
+    byId("editVehicleModal").style.display = "none";
+  };
   for (const [select, input] of [
     ["customerSelect", byId("receptionForm").elements.customerName],
     ["editCustomerSelect", byId("editCustomerName")],
@@ -151,16 +149,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
       if (button) button.disabled = true;
+      if (!editing) {
+        byId("receptionError").textContent = "";
+        byId("receptionError").hidden = true;
+      }
       try {
         await Garage.request("/vehicles" + (editing ? "/" + byId("editVehicleId").value : ""), {
           method: editing ? "PUT" : "POST",
           body: data,
         });
-        byId(editing ? "editVehicleModal" : "receptionModal").style.display = "none";
+        if (editing) byId("editVehicleModal").style.display = "none";
+        else byId("receptionModal").close();
         showToast("Đã lưu thông tin xe.", "success");
         await load();
       } catch (error) {
-        showToast(error.message, "error");
+        if (editing) showToast(error.message, "error");
+        else {
+          byId("receptionError").textContent = error.message;
+          byId("receptionError").hidden = false;
+          byId("receptionError").focus();
+        }
       } finally {
         if (button) button.disabled = false;
       }
