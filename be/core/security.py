@@ -2,7 +2,7 @@
 core/security.py — Password hashing + JWT helpers
 --------------------------------------------------
 Password hashing:  Argon2id via argon2-cffi  (memory-hard, GPU-resistant)
-JWT signing:       HS256 via python-jose
+JWT signing:       HS256 via PyJWT
 
 Backward-compat migration:
   Existing bcrypt hashes are verified with bcrypt and auto-upgraded to
@@ -17,10 +17,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
+import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from bcrypt import checkpw
-from jose import jwt
 
 from config.settings import settings
 
@@ -107,6 +107,6 @@ def create_access_token(
 def decode_token(token: str) -> dict[str, Any]:
     """
     Decode and validate a JWT token.
-    Raises jose.JWTError if token is invalid or expired.
+    Raises jwt.InvalidTokenError if token is invalid or expired.
     """
     return jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])

@@ -8,7 +8,8 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY be/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
+    && pip install --no-cache-dir -r requirements.txt
 COPY be/ .
 COPY fe/ /fe/
 COPY deploy/railway/start.py deploy/railway/nginx.conf.template /deployment/

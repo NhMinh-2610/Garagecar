@@ -2,7 +2,7 @@ from typing import Callable
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError
+from jwt import InvalidTokenError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.constants import ROLE_VALUES, Role
@@ -33,7 +33,7 @@ async def get_current_user(
     """
     try:
         if credentials is None:
-            raise JWTError("Missing bearer token")
+            raise InvalidTokenError("Missing bearer token")
         payload = decode_token(credentials.credentials)
         user = await db.get(User, payload.get("id"))
         if (
@@ -42,7 +42,7 @@ async def get_current_user(
             or user.role not in ROLE_VALUES
             or payload.get("version", 0) != user.sessionVersion
         ):
-            raise JWTError("Account no longer exists")
+            raise InvalidTokenError("Account no longer exists")
         return {
             "id": user.id,
             "email": user.email,
@@ -50,7 +50,7 @@ async def get_current_user(
             "fullName": user.fullName,
             "permissions": permissions(user.role, user.disabledPermissions),
         }
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token không hợp lệ hoặc đã hết hạn",
